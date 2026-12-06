@@ -96,6 +96,43 @@ def analisar_fraude(dados: dict):
             detail=f"Campos obrigatorios ausentes: {faltando}"
         )
 
+    categorias_validas = [
+        "contas", "deposito", "educacao", "familia",
+        "lazer", "mercado", "outros", "salario",
+        "saude", "transporte", "nao_identificada"
+    ]
+
+    categoria = str(dados["categoria"]).strip().lower()
+
+    if categoria not in categorias_validas:
+        raise HTTPException(
+            status_code=400,
+            detail="Categoria de transacao invalida."
+        )
+
+    dados["categoria"] = categoria
+
+    campos_validos = {
+        "tipo_conta": ["corrente", "poupanca"],
+        "tipo_transacao": ["deposito", "saque", "transferencia"],
+        "modalidade": ["pix", "ted", "nao_se_aplica"],
+        "destino_novo": ["sim", "nao"]
+    }
+
+    for campo, valores in campos_validos.items():
+        valor = str(dados[campo]).strip().lower()
+
+        if valor == "não":
+            valor = "nao"
+
+        if valor not in valores:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Valor invalido para {campo}."
+            )
+
+        dados[campo] = valor
+
     try:
         resultado = prever(dados)
         return resultado
