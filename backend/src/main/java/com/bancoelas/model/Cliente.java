@@ -2,6 +2,8 @@ package com.bancoelas.model;
 
 import jakarta.persistence.*;
 
+import java.time.LocalDate;
+
 @Entity
 @Table(name = "clientes")
 public class Cliente {
@@ -18,6 +20,9 @@ public class Cliente {
 
     @Column(nullable = false)
     private String email;
+
+    @Column(nullable = false)
+    private LocalDate dataNascimento;
 
     public Cliente() {}
 
@@ -51,5 +56,13 @@ public class Cliente {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public LocalDate getDataNascimento() {
+        return dataNascimento;
+    }
+
+    public void setDataNascimento(LocalDate dataNascimento) {
+        this.dataNascimento = dataNascimento;
     }
 }
