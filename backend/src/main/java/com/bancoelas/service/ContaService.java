@@ -122,6 +122,7 @@ public class ContaService {
 
     // Consulta o saldo real da conta
     @Transactional(readOnly = true)
+    //BigDecimal evita problemas de precisão monetária
     public BigDecimal consultarSaldo(Long id) {
 
         Conta conta = buscarConta(id);
