@@ -19,14 +19,73 @@ import com.bancoelas.model.CategoriaTransacao;
 
 import com.bancoelas.model.RiscoFraude;
 
+import com.bancoelas.dto.TransacaoResponseDTO;
+import com.bancoelas.exception.NaoEncontradoException;
+import com.bancoelas.model.StatusConta;
+import com.bancoelas.repository.ContaRepository;
+import org.springframework.transaction.annotation.Transactional;
+
 @Service
 public class TransacaoService {
 
     private final TransacaoRepository transacaoRepository;
+    private final ContaRepository contaRepository;
 
-    public TransacaoService(TransacaoRepository transacaoRepository) {
+    public TransacaoService(
+            TransacaoRepository transacaoRepository,
+            ContaRepository contaRepository) {
+
         this.transacaoRepository = transacaoRepository;
+        this.contaRepository = contaRepository;
     }
+
+
+    @Transactional
+    public TransacaoResponseDTO realizar(
+            TransacaoRequestDTO request) {
+
+        validarRequisicao(request);
+
+        Transacao transacao = switch (request.tipo()) {
+
+            case DEPOSITO -> {
+                Conta contaDestino =
+                        buscarContaAtiva(request.contaDestinoId());
+
+                yield depositar(request, contaDestino);
+            }
+
+            case SAQUE -> {
+                Conta contaOrigem =
+                        buscarContaAtiva(request.contaOrigemId());
+
+                yield sacar(request, contaOrigem);
+            }
+
+            case TRANSFERENCIA -> {
+                Conta contaOrigem =
+                        buscarContaAtiva(request.contaOrigemId());
+
+                Conta contaDestino =
+                        buscarContaAtiva(request.contaDestinoId());
+
+                validarSaldoDisponivel(
+                        contaOrigem, request.valor());
+
+                // Integração com o detector de fraudes pendente.
+                // Sem análise, não movimentar os saldos.
+                yield transferir(
+                        request,
+                        contaOrigem,
+                        contaDestino,
+                        null,
+                        null);
+            }
+        };
+
+        return TransacaoResponseDTO.de(transacao);
+    }
+
 
     // RN03: Valor da transação deve ser positivo.
     private void validarValor(BigDecimal valor) {
@@ -235,6 +294,7 @@ public class TransacaoService {
                     transacao.setStatus(StatusTransacao.EM_ANALISE);
                 }
 
+
                 case ALTO -> {
                     transacao.setStatus(StatusTransacao.SUSPEITA);
                 }
@@ -244,5 +304,18 @@ public class TransacaoService {
         return transacaoRepository.save(transacao);
     }
 
-}
+    // Temporário: substituir pela integração com ContaService (P2).
+    private Conta buscarContaAtiva(Long id) {
 
+        Conta conta = contaRepository.findById(id)
+                .orElseThrow(() -> new NaoEncontradoException(
+                        "Conta não encontrada. ID: " + id));
+
+        if (conta.getStatus() != StatusConta.ATIVA) {
+            throw new RegraNegocioException(
+                    "Conta não está ativa. ID: " + id);
+        }
+
+        return conta;
+    }
+}
