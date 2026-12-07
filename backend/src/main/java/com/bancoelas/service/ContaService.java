@@ -13,6 +13,7 @@ import com.bancoelas.repository.ContaRepository;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -111,6 +112,26 @@ public class ContaService {
 
         Conta conta = buscarConta(id);
 
+        if (conta.getStatus() == StatusConta.BLOQUEADA) {
+            throw new RegraNegocioException(
+                    "A conta está bloqueada."
+            );
+        }
+
+        return conta;
+    }
+
+    // Busca uma conta ativa com bloqueio pessimista
+    // Exige uma transação já iniciada pelo serviço de movimentações (P3)
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Conta buscarContaAtivaComBloqueio(Long id) {
+
+        Conta conta = contaRepository.buscarPorIdComBloqueio(id)
+                .orElseThrow(() -> new NaoEncontradoException(
+                        "Conta não encontrada."
+                ));
+
+        // Impede movimentações financeiras em contas bloqueadas
         if (conta.getStatus() == StatusConta.BLOQUEADA) {
             throw new RegraNegocioException(
                     "A conta está bloqueada."
