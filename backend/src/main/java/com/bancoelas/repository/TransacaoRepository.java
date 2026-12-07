@@ -7,6 +7,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
 
 public interface TransacaoRepository extends JpaRepository<Transacao, Long> {
 
@@ -23,4 +25,19 @@ public interface TransacaoRepository extends JpaRepository<Transacao, Long> {
             LocalDateTime inicio,
             LocalDateTime fim,
             Collection<StatusTransacao> status);
+
+    // ---- Consultas e monitoramento (ConsultaTransacaoService) ----
+    // O desempate por id garante uma ordem estável quando duas transações têm a mesma dataHora.
+
+    // Extrato: transações da conta, da mais recente para a mais antiga
+    List<Transacao> findByContaIdOrderByDataHoraDescIdDesc(Long contaId);
+
+    // Última transação da conta (usada pela @Tool da assistente)
+    Optional<Transacao> findFirstByContaIdOrderByDataHoraDescIdDesc(Long contaId);
+
+    // Monitoramento: transações em determinados status, da mais recente para a mais antiga
+    List<Transacao> findByStatusInOrderByDataHoraDescIdDesc(Collection<StatusTransacao> status);
+
+    // Resumo da conta: quantidade de transações por status
+    long countByContaIdAndStatus(Long contaId, StatusTransacao status);
 }
