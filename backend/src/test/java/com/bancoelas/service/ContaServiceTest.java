@@ -438,4 +438,113 @@ public class ContaServiceTest {
         verify(contaRepository, never()).save(any(Conta.class));
     }
 
+    // Teste 11 - Buscar conta ativa com bloqueio pessimista
+    @Test
+    void deveBuscarContaAtivaComBloqueioComSucesso() {
+
+        // Arrange - Preparação
+        Conta conta = new Conta();
+
+        conta.setId(1L);
+        conta.setCliente(cliente);
+        conta.setNumeroConta("12345678");
+        conta.setTipo(TipoConta.CORRENTE);
+        conta.setSaldo(new BigDecimal("250.00"));
+        conta.setLimiteChequeEspecial(new BigDecimal("500.00"));
+        conta.setStatus(StatusConta.ATIVA);
+
+        when(contaRepository.buscarPorIdComBloqueio(1L))
+                .thenReturn(Optional.of(conta));
+
+        // Act - Execução
+        Conta resultado =
+                contaService.buscarContaAtivaComBloqueio(1L);
+
+        // Assert - Validação
+        assertNotNull(resultado);
+        assertSame(conta, resultado);
+        assertEquals(StatusConta.ATIVA, resultado.getStatus());
+        assertEquals(new BigDecimal("250.00"), resultado.getSaldo());
+        assertEquals(new BigDecimal("500.00"),
+                resultado.getLimiteChequeEspecial());
+
+        // Confirma que a consulta com bloqueio foi utilizada
+        verify(contaRepository).buscarPorIdComBloqueio(1L);
+
+        // Garante que a consulta comum não foi utilizada
+        verify(contaRepository, never()).findById(anyLong());
+
+        // Confirma que nenhuma conta foi salva
+        verify(contaRepository, never()).save(any(Conta.class));
+    }
+
+    // Teste 12 - Impedir operações em conta bloqueada
+    // utilizando bloqueio pessimista
+    @Test
+    void deveImpedirOperacoesEmContaBloqueadaComBloqueio() {
+
+        // Arrange - Preparação
+        Conta conta = new Conta();
+
+        conta.setId(1L);
+        conta.setCliente(cliente);
+        conta.setNumeroConta("12345678");
+        conta.setTipo(TipoConta.CORRENTE);
+        conta.setSaldo(new BigDecimal("250.00"));
+        conta.setLimiteChequeEspecial(new BigDecimal("500.00"));
+        conta.setStatus(StatusConta.BLOQUEADA);
+
+        when(contaRepository.buscarPorIdComBloqueio(1L))
+                .thenReturn(Optional.of(conta));
+
+        // Act e Assert - Execução e validação
+        RegraNegocioException exception = assertThrows(
+                RegraNegocioException.class,
+                () -> contaService.buscarContaAtivaComBloqueio(1L)
+        );
+
+        assertEquals(
+                "A conta está bloqueada.",
+                exception.getMessage()
+        );
+
+        // Confirma que a consulta com bloqueio foi utilizada
+        verify(contaRepository).buscarPorIdComBloqueio(1L);
+
+        // Garante que a consulta comum não foi utilizada
+        verify(contaRepository, never()).findById(anyLong());
+
+        // Confirma que nenhuma conta foi salva
+        verify(contaRepository, never()).save(any(Conta.class));
+    }
+
+    // Teste 13 - Buscar conta inexistente com bloqueio pessimista
+    @Test
+    void deveLancarExcecaoAoBuscarContaInexistenteComBloqueio() {
+
+        // Arrange - Preparação
+        when(contaRepository.buscarPorIdComBloqueio(999L))
+                .thenReturn(Optional.empty());
+
+        // Act e Assert - Execução e validação
+        NaoEncontradoException exception = assertThrows(
+                NaoEncontradoException.class,
+                () -> contaService.buscarContaAtivaComBloqueio(999L)
+        );
+
+        assertEquals(
+                "Conta não encontrada.",
+                exception.getMessage()
+        );
+
+        // Confirma que a consulta com bloqueio foi utilizada
+        verify(contaRepository).buscarPorIdComBloqueio(999L);
+
+        // Garante que a consulta comum não foi utilizada
+        verify(contaRepository, never()).findById(anyLong());
+
+        // Confirma que nenhuma conta foi salva
+        verify(contaRepository, never()).save(any(Conta.class));
+    }
+
 }
