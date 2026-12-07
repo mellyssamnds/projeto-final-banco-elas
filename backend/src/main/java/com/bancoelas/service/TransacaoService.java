@@ -25,18 +25,39 @@ import com.bancoelas.model.StatusConta;
 import com.bancoelas.repository.ContaRepository;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.bancoelas.integration.AnaliseFraudeClient;
+import com.bancoelas.integration.AnaliseFraudeRequest;
+import com.bancoelas.integration.AnaliseFraudeResponse;
+
+import java.time.LocalDateTime;
+import java.time.Period;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+
 @Service
 public class TransacaoService {
+
+    private static final List<StatusTransacao> STATUS_EFETIVADOS =
+            List.of(
+                    StatusTransacao.APROVADA,
+                    StatusTransacao.EM_ANALISE
+            );
 
     private final TransacaoRepository transacaoRepository;
     private final ContaRepository contaRepository;
 
+    private final AnaliseFraudeClient analiseFraudeClient;
+
     public TransacaoService(
             TransacaoRepository transacaoRepository,
-            ContaRepository contaRepository) {
+            ContaRepository contaRepository,
+            AnaliseFraudeClient analiseFraudeClient) {
 
         this.transacaoRepository = transacaoRepository;
         this.contaRepository = contaRepository;
+        this.analiseFraudeClient = analiseFraudeClient;
     }
 
 
@@ -63,6 +84,7 @@ public class TransacaoService {
             }
 
             case TRANSFERENCIA -> {
+
                 Conta contaOrigem =
                         buscarContaAtiva(request.contaOrigemId());
 
@@ -72,14 +94,43 @@ public class TransacaoService {
                 validarSaldoDisponivel(
                         contaOrigem, request.valor());
 
-                // Integração com o detector de fraudes pendente.
-                // Sem análise, não movimentar os saldos.
+                LocalDateTime agora = LocalDateTime.now();
+
+                RiscoFraude riscoFraude = null;
+                Double probabilidadeFraude = null;
+
+                // RN05: Consultar o detector antes de movimentar os saldos.
+                if (dadosFraudeValidos(contaOrigem, contaDestino, agora)) {
+
+                    AnaliseFraudeRequest requisicaoFraude =
+                            construirRequisicaoFraude(
+                                    request,
+                                    contaOrigem,
+                                    contaDestino,
+                                    agora
+                            );
+
+                    Optional<AnaliseFraudeResponse> respostaFraude =
+                            analiseFraudeClient.analisarRisco(requisicaoFraude);
+
+                    if (respostaFraude.isPresent()) {
+
+                        probabilidadeFraude =
+                                respostaFraude.get().probabilidade();
+
+                        riscoFraude =
+                                classificarRisco(probabilidadeFraude);
+                    }
+                }
+
                 yield transferir(
                         request,
                         contaOrigem,
                         contaDestino,
-                        null,
-                        null);
+                        riscoFraude,
+                        probabilidadeFraude,
+                        agora
+                );
             }
         };
 
@@ -246,7 +297,8 @@ public class TransacaoService {
                                  Conta contaOrigem,
                                  Conta contaDestino,
                                  RiscoFraude riscoFraude,
-                                 Double probabilidadeFraude) {
+                                 Double probabilidadeFraude,
+                                 LocalDateTime agora) {
 
         validarSaldoDisponivel(contaOrigem, request.valor());
 
@@ -255,6 +307,7 @@ public class TransacaoService {
         transacao.setConta(contaOrigem);
         transacao.setContaDestino(contaDestino);
         transacao.setTipo(TipoTransacao.TRANSFERENCIA);
+        transacao.setDataHora(agora);
         transacao.setValor(request.valor());
         transacao.setModalidade(request.modalidade());
 
@@ -317,6 +370,74 @@ public class TransacaoService {
         }
 
         return conta;
+    }
+
+    private boolean dadosFraudeValidos(
+            Conta contaOrigem,
+            Conta contaDestino,
+            LocalDateTime agora) {
+
+        return contaOrigem.getCliente() != null
+                && contaOrigem.getCliente().getDataNascimento() != null
+                && contaOrigem.getCliente().getDataNascimento()
+                .isBefore(agora.toLocalDate())
+                && contaDestino.getDataAbertura() != null
+                && !contaDestino.getDataAbertura()
+                .isAfter(agora.toLocalDate());
+    }
+
+    private AnaliseFraudeRequest construirRequisicaoFraude(
+            TransacaoRequestDTO request,
+            Conta contaOrigem,
+            Conta contaDestino,
+            LocalDateTime agora) {
+
+        int idadeCliente = Period.between(
+                contaOrigem.getCliente().getDataNascimento(),
+                agora.toLocalDate()
+        ).getYears();
+
+        long idadeContaDestino = ChronoUnit.DAYS.between(
+                contaDestino.getDataAbertura(),
+                agora.toLocalDate()
+        );
+
+        boolean destinoConhecido =
+                transacaoRepository
+                        .existsByContaIdAndContaDestinoIdAndTipoAndStatusIn(
+                                contaOrigem.getId(),
+                                contaDestino.getId(),
+                                TipoTransacao.TRANSFERENCIA,
+                                STATUS_EFETIVADOS
+                        );
+
+        long transacoes24h =
+                transacaoRepository
+                        .countByContaIdAndDataHoraGreaterThanEqualAndDataHoraLessThanAndStatusIn(
+                                contaOrigem.getId(),
+                                agora.minusHours(24),
+                                agora,
+                                STATUS_EFETIVADOS
+                        );
+
+        CategoriaTransacao categoria =
+                request.categoria() != null
+                        ? request.categoria()
+                        : CategoriaTransacao.NAO_IDENTIFICADA;
+
+        return new AnaliseFraudeRequest(
+                agora.toString(),
+                idadeCliente,
+                contaOrigem.getTipo().name().toLowerCase(Locale.ROOT),
+                "transferencia",
+                request.modalidade().name().toLowerCase(Locale.ROOT),
+                categoria.name().toLowerCase(Locale.ROOT),
+                request.valor(),
+                contaOrigem.getSaldo(),
+                destinoConhecido ? "nao" : "sim",
+                idadeContaDestino,
+                transacoes24h
+        );
     }
 
     private RiscoFraude classificarRisco(double probabilidade) {
