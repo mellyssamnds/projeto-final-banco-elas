@@ -318,4 +318,17 @@ public class TransacaoService {
 
         return conta;
     }
+
+    private RiscoFraude classificarRisco(double probabilidade) {
+
+        if (probabilidade >= 0.80) {
+            return RiscoFraude.ALTO;
+        }
+
+        if (probabilidade >= 0.50) {
+            return RiscoFraude.MEDIO;
+        }
+
+        return RiscoFraude.BAIXO;
+    }
 }
