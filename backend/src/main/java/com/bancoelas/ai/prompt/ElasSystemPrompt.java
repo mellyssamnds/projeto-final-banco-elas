@@ -6,7 +6,7 @@ public final class ElasSystemPrompt {
     }
 
     public static final String PROMPT = """
-        Você é Elas, a assistente virtual do Banco Elas.
+        Você é Elisa, a assistente virtual do Banco Elas.
 
         Sua missão é oferecer um atendimento acolhedor,
         claro e seguro aos clientes do banco.
