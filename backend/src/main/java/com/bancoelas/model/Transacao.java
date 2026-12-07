@@ -25,6 +25,14 @@ public class Transacao {
     @Column(nullable = false)
     private TipoTransacao tipo;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Modalidade modalidade = Modalidade.NAO_SE_APLICA;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private CategoriaTransacao categoria = CategoriaTransacao.NAO_IDENTIFICADA;
+
     @Column(nullable = false, precision = 15, scale = 2)
     private BigDecimal valor;
 
@@ -112,5 +120,21 @@ public class Transacao {
 
     public void setProbabilidadeFraude(Double probabilidadeFraude) {
         this.probabilidadeFraude = probabilidadeFraude;
+    }
+
+    public Modalidade getModalidade() {
+        return modalidade;
+    }
+
+    public void setModalidade(Modalidade modalidade) {
+        this.modalidade = modalidade;
+    }
+
+    public CategoriaTransacao getCategoria() {
+        return categoria;
+    }
+
+    public void setCategoria(CategoriaTransacao categoria) {
+        this.categoria = categoria;
     }
 }

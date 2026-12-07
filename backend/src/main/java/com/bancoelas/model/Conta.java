@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 
 import java.math.BigDecimal;
 
+import java.time.LocalDate;
+
 @Entity
 @Table(name = "contas")
 public class Conta {
@@ -33,6 +35,9 @@ public class Conta {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private StatusConta status = StatusConta.ATIVA;
+
+    @Column(nullable = false, updatable = false)
+    private LocalDate dataAbertura = LocalDate.now();
 
     public Conta() {}
 
@@ -90,5 +95,13 @@ public class Conta {
 
     public void setStatus(StatusConta status) {
         this.status = status;
+    }
+
+    public LocalDate getDataAbertura() {
+        return dataAbertura;
+    }
+
+    public void setDataAbertura(LocalDate dataAbertura) {
+        this.dataAbertura = dataAbertura;
     }
 }
