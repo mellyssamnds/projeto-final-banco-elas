@@ -86,4 +86,46 @@ public class ContaService {
 
         return numeroConta;
     }
+
+    // Busca uma conta pelo ID ou lança exceção
+    private Conta buscarConta(Long id) {
+
+        return contaRepository.findById(id)
+                .orElseThrow(() -> new NaoEncontradoException(
+                        "Conta não encontrada."
+                ));
+    }
+
+    // Consulta os dados de uma conta pelo ID - retorna um ContaResponse
+    @Transactional(readOnly = true)
+    public ContaResponse buscarPorId(Long id) {
+
+        Conta conta = buscarConta(id);
+
+        return ContaResponse.de(conta);
+    }
+
+    // Busca uma conta e impede operações em contas bloqueadas - retorna a própria entidade Conta
+    @Transactional(readOnly = true)
+    public Conta buscarContaAtiva(Long id) {
+
+        Conta conta = buscarConta(id);
+
+        if (conta.getStatus() == StatusConta.BLOQUEADA) {
+            throw new RegraNegocioException(
+                    "A conta está bloqueada."
+            );
+        }
+
+        return conta;
+    }
+
+    // Consulta o saldo real da conta
+    @Transactional(readOnly = true)
+    public BigDecimal consultarSaldo(Long id) {
+
+        Conta conta = buscarConta(id);
+
+        return conta.getSaldo();
+    }
 }
