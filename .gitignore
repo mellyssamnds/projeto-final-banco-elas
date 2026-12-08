@@ -1,5 +1,5 @@
 # Segredos
-.env
+backend/.env
 
 # IDE
 .idea/
