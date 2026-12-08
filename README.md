@@ -13,7 +13,8 @@ Projeto Final · Equipe 4 · #ElasTech · SoulCode Academy · PagBank
 ![FastAPI](https://img.shields.io/badge/FastAPI-Python-009688)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-ML-F7931E)
 ![Groq](https://img.shields.io/badge/LLM-Groq-black)
-![Testes](https://img.shields.io/badge/testes-57%20passando-brightgreen)
+![Testes](https://img.shields.io/badge/testes-146%20passando-brightgreen)
+![Cobertura](https://img.shields.io/badge/cobertura-97%25-brightgreen)
 
 </div>
 
@@ -274,7 +275,7 @@ Documentação interativa: **`/swagger-ui.html`** · JSON OpenAPI: **`/v3/api-do
 | GET | `/transacoes/{id}` | Detalhe de uma transação |
 | GET | `/contas/{id}/transacoes` | Extrato da conta |
 | GET | `/contas/{id}/resumo` | Quantidade de transações aprovadas, em análise e suspeitas |
-| GET | `/transacoes/suspeitas` | Transações classificadas como suspeitas |
+| GET | `/transacoes/suspeitas` | Transações com status `SUSPEITA` ou `EM_ANALISE` |
 
 ### Assistente virtual
 | Método | Rota | Descrição |
@@ -450,19 +451,39 @@ cd backend
 ./mvnw clean test
 ```
 
-**57 testes** cobrem as camadas de serviço e a integração com a API de fraude:
+**146 testes** cobrem serviços, controllers, tratamento de erros, DTOs, integração com a API de fraude e a assistente virtual:
 
-| Classe | Testes |
+| Camada | Classes | Testes |
+|---|---|---|
+| Serviços | `ClienteServiceTest` (6), `ContaServiceTest` (13), `ConsultaTransacaoServiceTest` (13), `TransacaoServiceTest` (18) | 50 |
+| Integração | `AnaliseFraudeClientTest` | 6 |
+| Controllers (HTTP) | `ClienteControllerTest` (14), `ContaControllerTest` (10), `TransacaoControllerTest` (15), `ConsultaTransacaoControllerTest` (11) | 50 |
+| Erros e DTOs | `TratadorDeErrosTest` (4), `ConsultaTransacaoResponseTest` (7) | 11 |
+| Assistente virtual | `ChatControllerTest` (10), `ChatServiceTest` (6), `FinancialToolsTest` (12) | 28 |
+| Contexto da aplicação | `BackendApplicationTests` | 1 |
+
+### Cobertura de testes
+
+Medida com o [JaCoCo](https://www.jacoco.org/) (versão 0.8.14):
+
+| Métrica | Cobertura |
 |---|---|
-| `ClienteServiceTest` | 6 |
-| `ContaServiceTest` | 13 |
-| `ConsultaTransacaoServiceTest` | 13 |
-| `TransacaoServiceTest` | 18 |
-| `AnaliseFraudeClientTest` | 6 |
-| `BackendApplicationTests` | 1 |
+| Instruções | **97%** (2.210 de 2.270) |
+| Ramos de decisão | **75%** (101 de 133) |
+| Linhas | **≈ 98%** (613 de 626) |
+| Métodos | **99%** (161 de 162) |
+
+Os pacotes `controller`, `exception`, `model`, `config` e `ai` (exceto `ai.config`, com 76%) têm 100% das instruções cobertas; `service` tem 95%. O único método não executado é o `main` da classe de inicialização.
+
+Para gerar o relatório (abra `backend/target/site/jacoco/index.html`):
+
+```bash
+cd backend
+./mvnw clean org.jacoco:jacoco-maven-plugin:0.8.14:prepare-agent test org.jacoco:jacoco-maven-plugin:0.8.14:report
+```
 
 > `BackendApplicationTests` carrega o contexto completo e exige o `.env` preenchido. Para rodar sem ele:
-> `./mvnw clean test "-Dtest=!BackendApplicationTests"` (56 testes).
+> `./mvnw clean test "-Dtest=!BackendApplicationTests"` (145 testes).
 
 ---
 
@@ -535,14 +556,14 @@ O projeto conta com documentação técnica completa, redigida conforme as **nor
 
 **Equipe 4 · #ElasTech · SoulCode Academy · PagBank**
 
-| Frente | Integrante            |
-|---|-----------------------|
-| P1 | _Natasha Mendonça_    |
-| P2 | _Janaina Oliveira_   |
-| P3 | _Rosaline Souza_      |
+| Frente | Integrante |
+|---|---|
+| P1 | _Natasha Mendonça_ |
+| P2 | _Janaina Oliveira_ |
+| P3 | _Rosaline Souza_ |
 | P4 | _Beatriz Vasconcelos_ |
-| P5 | _Juliana Ribeiro_     |
-| P6 | _Mellyssa Mendes_       |
+| P5 | _Juliana Ribeiro_ |
+| P6 | _Mellyssa Mendes_ |
 
 ---
 
