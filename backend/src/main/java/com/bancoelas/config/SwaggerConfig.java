@@ -15,8 +15,9 @@ public class SwaggerConfig {
                 .info(new Info()
                         .title("Banco Elas API")
                         .version("v1")
-                        .description("API do Banco Elas: clientes, contas e transações, com análise "
-                                + "de risco de fraude por modelo de machine learning e uma assistente "
-                                + "virtual para apoiar as clientes."));
+                        .description("API REST do Banco Elas para gestão de clientes, contas e transações financeiras, "
+                                + "com análise de risco de fraude por modelo de machine learning e "
+                                + "atendimento por assistente virtual, que apoia as clientes em consultas "
+                                + "sem movimentar valores."));
     }
 }
