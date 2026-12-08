@@ -4,6 +4,7 @@ import com.bancoelas.dto.ContaRequest;
 import com.bancoelas.dto.ContaResponse;
 import com.bancoelas.service.ContaService;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 import org.springframework.http.ResponseEntity;
@@ -14,6 +15,7 @@ import java.net.URI;
 
 //Identifica a classe como controller REST
 @RestController
+@Tag(name = "Contas", description = "Abertura de contas e consulta de dados e saldo")
 @RequestMapping("/contas")
 public class ContaController {
 

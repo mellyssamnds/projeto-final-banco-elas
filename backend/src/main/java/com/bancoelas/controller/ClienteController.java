@@ -4,6 +4,7 @@ package com.bancoelas.controller;
 import com.bancoelas.dto.ClienteRequest;
 import com.bancoelas.dto.ClienteResponse;
 import com.bancoelas.service.ClienteService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -13,6 +14,7 @@ import java.net.URI;
 import java.util.List;
 
 @RestController
+@Tag(name = "Clientes", description = "Cadastro e consulta de clientes")
 @RequestMapping("/clientes")
 public class ClienteController {
 
