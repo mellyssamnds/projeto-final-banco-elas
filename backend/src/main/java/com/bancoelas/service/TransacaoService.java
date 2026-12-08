@@ -1,34 +1,28 @@
-
 package com.bancoelas.service;
 
 import com.bancoelas.dto.TransacaoRequestDTO;
-import com.bancoelas.exception.RegraNegocioException;
-import com.bancoelas.repository.TransacaoRepository;
-import org.springframework.stereotype.Service;
-
-import java.math.BigDecimal;
-
-import com.bancoelas.model.Conta;
-import com.bancoelas.model.TipoConta;
-
-import com.bancoelas.model.Transacao;
-import com.bancoelas.model.TipoTransacao;
-import com.bancoelas.model.StatusTransacao;
-import com.bancoelas.model.Modalidade;
-import com.bancoelas.model.CategoriaTransacao;
-
-import com.bancoelas.model.RiscoFraude;
-
 import com.bancoelas.dto.TransacaoResponseDTO;
-import com.bancoelas.exception.NaoEncontradoException;
-import com.bancoelas.model.StatusConta;
-import com.bancoelas.repository.ContaRepository;
-import org.springframework.transaction.annotation.Transactional;
+import com.bancoelas.exception.RegraNegocioException;
 
 import com.bancoelas.integration.AnaliseFraudeClient;
 import com.bancoelas.integration.AnaliseFraudeRequest;
 import com.bancoelas.integration.AnaliseFraudeResponse;
 
+import com.bancoelas.model.Conta;
+import com.bancoelas.model.TipoConta;
+import com.bancoelas.model.Transacao;
+import com.bancoelas.model.TipoTransacao;
+import com.bancoelas.model.StatusTransacao;
+import com.bancoelas.model.Modalidade;
+import com.bancoelas.model.CategoriaTransacao;
+import com.bancoelas.model.RiscoFraude;
+
+import com.bancoelas.repository.TransacaoRepository;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.Period;
 import java.time.temporal.ChronoUnit;
@@ -46,20 +40,18 @@ public class TransacaoService {
             );
 
     private final TransacaoRepository transacaoRepository;
-    private final ContaRepository contaRepository;
-
+    private final ContaService contaService;
     private final AnaliseFraudeClient analiseFraudeClient;
 
     public TransacaoService(
             TransacaoRepository transacaoRepository,
-            ContaRepository contaRepository,
+            ContaService contaService,
             AnaliseFraudeClient analiseFraudeClient) {
 
         this.transacaoRepository = transacaoRepository;
-        this.contaRepository = contaRepository;
+        this.contaService = contaService;
         this.analiseFraudeClient = analiseFraudeClient;
     }
-
 
     @Transactional
     public TransacaoResponseDTO realizar(
@@ -70,26 +62,51 @@ public class TransacaoService {
         Transacao transacao = switch (request.tipo()) {
 
             case DEPOSITO -> {
+
                 Conta contaDestino =
-                        buscarContaAtiva(request.contaDestinoId());
+                        contaService.buscarContaAtivaComBloqueio(
+                                request.contaDestinoId());
 
                 yield depositar(request, contaDestino);
             }
 
             case SAQUE -> {
+
                 Conta contaOrigem =
-                        buscarContaAtiva(request.contaOrigemId());
+                        contaService.buscarContaAtivaComBloqueio(
+                                request.contaOrigemId());
 
                 yield sacar(request, contaOrigem);
             }
 
             case TRANSFERENCIA -> {
 
+                Long origemId = request.contaOrigemId();
+                Long destinoId = request.contaDestinoId();
+
+                // Adquire os bloqueios em ordem crescente de ID
+                // para reduzir o risco de deadlock.
+
+                Conta primeiraConta =
+                        contaService.buscarContaAtivaComBloqueio(
+                                Math.min(origemId, destinoId));
+
+                Conta segundaConta =
+                        contaService.buscarContaAtivaComBloqueio(
+                                Math.max(origemId, destinoId));
+
+                // Preserva o sentido original da transferência,
+                // independentemente da ordem dos bloqueios.
+
                 Conta contaOrigem =
-                        buscarContaAtiva(request.contaOrigemId());
+                        origemId < destinoId
+                                ? primeiraConta
+                                : segundaConta;
 
                 Conta contaDestino =
-                        buscarContaAtiva(request.contaDestinoId());
+                        origemId < destinoId
+                                ? segundaConta
+                                : primeiraConta;
 
                 validarSaldoDisponivel(
                         contaOrigem, request.valor());
@@ -99,8 +116,11 @@ public class TransacaoService {
                 RiscoFraude riscoFraude = null;
                 Double probabilidadeFraude = null;
 
-                // RN05: Consultar o detector antes de movimentar os saldos.
-                if (dadosFraudeValidos(contaOrigem, contaDestino, agora)) {
+                // RN05: Consultar o detector antes de
+                // movimentar os saldos.
+
+                if (dadosFraudeValidos(
+                        contaOrigem, contaDestino, agora)) {
 
                     AnaliseFraudeRequest requisicaoFraude =
                             construirRequisicaoFraude(
@@ -111,7 +131,8 @@ public class TransacaoService {
                             );
 
                     Optional<AnaliseFraudeResponse> respostaFraude =
-                            analiseFraudeClient.analisarRisco(requisicaoFraude);
+                            analiseFraudeClient.analisarRisco(
+                                    requisicaoFraude);
 
                     if (respostaFraude.isPresent()) {
 
@@ -137,17 +158,21 @@ public class TransacaoService {
         return TransacaoResponseDTO.de(transacao);
     }
 
-
     // RN03: Valor da transação deve ser positivo.
+
     private void validarValor(BigDecimal valor) {
 
-        if (valor == null || valor.compareTo(BigDecimal.ZERO) <= 0) {
+        if (valor == null ||
+                valor.compareTo(BigDecimal.ZERO) <= 0) {
+
             throw new RegraNegocioException(
                     "Valor da transação deve ser maior que zero.");
         }
 
         if (valor.scale() > 2 ||
-                valor.compareTo(new BigDecimal("9999999999999.99")) > 0) {
+                valor.compareTo(
+                        new BigDecimal("9999999999999.99")) > 0) {
+
             throw new RegraNegocioException(
                     "Valor da transação excede a precisão permitida.");
         }
@@ -156,11 +181,13 @@ public class TransacaoService {
     private void validarRequisicao(TransacaoRequestDTO request) {
 
         if (request == null) {
+
             throw new RegraNegocioException(
                     "Dados da transação são obrigatórios.");
         }
 
         if (request.tipo() == null) {
+
             throw new RegraNegocioException(
                     "Tipo de transação é obrigatório.");
         }
@@ -171,9 +198,11 @@ public class TransacaoService {
 
             case DEPOSITO -> {
 
-                validarIdConta(request.contaDestinoId(), "destino");
+                validarIdConta(
+                        request.contaDestinoId(), "destino");
 
                 if (request.contaOrigemId() != null) {
+
                     throw new RegraNegocioException(
                             "Depósito não deve possuir conta de origem.");
                 }
@@ -181,9 +210,11 @@ public class TransacaoService {
 
             case SAQUE -> {
 
-                validarIdConta(request.contaOrigemId(), "origem");
+                validarIdConta(
+                        request.contaOrigemId(), "origem");
 
                 if (request.contaDestinoId() != null) {
+
                     throw new RegraNegocioException(
                             "Saque não deve possuir conta de destino.");
                 }
@@ -191,17 +222,23 @@ public class TransacaoService {
 
             case TRANSFERENCIA -> {
 
-                validarIdConta(request.contaOrigemId(), "origem");
-                validarIdConta(request.contaDestinoId(), "destino");
+                validarIdConta(
+                        request.contaOrigemId(), "origem");
 
-                if (request.modalidade() == null
-                        || request.modalidade() == Modalidade.NAO_SE_APLICA) {
+                validarIdConta(
+                        request.contaDestinoId(), "destino");
+
+                if (request.modalidade() == null ||
+                        request.modalidade() ==
+                                Modalidade.NAO_SE_APLICA) {
 
                     throw new RegraNegocioException(
                             "Transferência deve possuir modalidade PIX ou TED.");
                 }
 
-                if (request.contaOrigemId().equals(request.contaDestinoId())) {
+                if (request.contaOrigemId()
+                        .equals(request.contaDestinoId())) {
+
                     throw new RegraNegocioException(
                             "As contas de origem e destino devem ser diferentes.");
                 }
@@ -212,32 +249,40 @@ public class TransacaoService {
     private void validarIdConta(Long id, String identificacao) {
 
         if (id == null || id <= 0) {
+
             throw new RegraNegocioException(
                     "Conta de " + identificacao + " inválida.");
         }
     }
 
     // RN04: Verificar disponibilidade financeira.
-    private void validarSaldoDisponivel(Conta conta, BigDecimal valor) {
+
+    private void validarSaldoDisponivel(
+            Conta conta, BigDecimal valor) {
 
         BigDecimal saldoDisponivel = conta.getSaldo();
 
         if (conta.getTipo() == TipoConta.CORRENTE) {
+
             saldoDisponivel = saldoDisponivel.add(
                     conta.getLimiteChequeEspecial());
         }
 
         if (saldoDisponivel.compareTo(valor) < 0) {
-            throw new RegraNegocioException("Saldo insuficiente.");
+
+            throw new RegraNegocioException(
+                    "Saldo insuficiente.");
         }
     }
 
     private void creditar(Conta conta, BigDecimal valor) {
 
-        BigDecimal novoSaldo = conta.getSaldo().add(valor);
+        BigDecimal novoSaldo =
+                conta.getSaldo().add(valor);
 
         if (novoSaldo.compareTo(
                 new BigDecimal("9999999999999.99")) > 0) {
+
             throw new RegraNegocioException(
                     "Saldo excede o limite permitido.");
         }
@@ -249,11 +294,13 @@ public class TransacaoService {
 
         validarSaldoDisponivel(conta, valor);
 
-        conta.setSaldo(conta.getSaldo().subtract(valor));
+        conta.setSaldo(
+                conta.getSaldo().subtract(valor));
     }
 
-    private Transacao depositar(TransacaoRequestDTO request,
-                                Conta contaDestino) {
+    private Transacao depositar(
+            TransacaoRequestDTO request,
+            Conta contaDestino) {
 
         creditar(contaDestino, request.valor());
 
@@ -269,8 +316,9 @@ public class TransacaoService {
         return transacaoRepository.save(transacao);
     }
 
-    private Transacao sacar(TransacaoRequestDTO request,
-                            Conta contaOrigem) {
+    private Transacao sacar(
+            TransacaoRequestDTO request,
+            Conta contaOrigem) {
 
         debitar(contaOrigem, request.valor());
 
@@ -292,15 +340,16 @@ public class TransacaoService {
         return transacaoRepository.save(transacao);
     }
 
+    private Transacao transferir(
+            TransacaoRequestDTO request,
+            Conta contaOrigem,
+            Conta contaDestino,
+            RiscoFraude riscoFraude,
+            Double probabilidadeFraude,
+            LocalDateTime agora) {
 
-    private Transacao transferir(TransacaoRequestDTO request,
-                                 Conta contaOrigem,
-                                 Conta contaDestino,
-                                 RiscoFraude riscoFraude,
-                                 Double probabilidadeFraude,
-                                 LocalDateTime agora) {
-
-        validarSaldoDisponivel(contaOrigem, request.valor());
+        validarSaldoDisponivel(
+                contaOrigem, request.valor());
 
         Transacao transacao = new Transacao();
 
@@ -318,6 +367,7 @@ public class TransacaoService {
         );
 
         // RN05: Tratamento do resultado da análise de fraude.
+
         if (riscoFraude == null
                 || probabilidadeFraude == null
                 || !Double.isFinite(probabilidadeFraude)
@@ -334,42 +384,32 @@ public class TransacaoService {
             switch (riscoFraude) {
 
                 case BAIXO -> {
+
                     debitar(contaOrigem, request.valor());
                     creditar(contaDestino, request.valor());
 
-                    transacao.setStatus(StatusTransacao.APROVADA);
+                    transacao.setStatus(
+                            StatusTransacao.APROVADA);
                 }
 
                 case MEDIO -> {
+
                     debitar(contaOrigem, request.valor());
                     creditar(contaDestino, request.valor());
 
-                    transacao.setStatus(StatusTransacao.EM_ANALISE);
+                    transacao.setStatus(
+                            StatusTransacao.EM_ANALISE);
                 }
 
-
                 case ALTO -> {
-                    transacao.setStatus(StatusTransacao.SUSPEITA);
+
+                    transacao.setStatus(
+                            StatusTransacao.SUSPEITA);
                 }
             }
         }
 
         return transacaoRepository.save(transacao);
-    }
-
-    // Temporário: substituir pela integração com ContaService (P2).
-    private Conta buscarContaAtiva(Long id) {
-
-        Conta conta = contaRepository.findById(id)
-                .orElseThrow(() -> new NaoEncontradoException(
-                        "Conta não encontrada. ID: " + id));
-
-        if (conta.getStatus() != StatusConta.ATIVA) {
-            throw new RegraNegocioException(
-                    "Conta não está ativa. ID: " + id);
-        }
-
-        return conta;
     }
 
     private boolean dadosFraudeValidos(
@@ -378,8 +418,10 @@ public class TransacaoService {
             LocalDateTime agora) {
 
         return contaOrigem.getCliente() != null
-                && contaOrigem.getCliente().getDataNascimento() != null
-                && contaOrigem.getCliente().getDataNascimento()
+                && contaOrigem.getCliente()
+                .getDataNascimento() != null
+                && contaOrigem.getCliente()
+                .getDataNascimento()
                 .isBefore(agora.toLocalDate())
                 && contaDestino.getDataAbertura() != null
                 && !contaDestino.getDataAbertura()
@@ -428,10 +470,13 @@ public class TransacaoService {
         return new AnaliseFraudeRequest(
                 agora.toString(),
                 idadeCliente,
-                contaOrigem.getTipo().name().toLowerCase(Locale.ROOT),
+                contaOrigem.getTipo().name()
+                        .toLowerCase(Locale.ROOT),
                 "transferencia",
-                request.modalidade().name().toLowerCase(Locale.ROOT),
-                categoria.name().toLowerCase(Locale.ROOT),
+                request.modalidade().name()
+                        .toLowerCase(Locale.ROOT),
+                categoria.name()
+                        .toLowerCase(Locale.ROOT),
                 request.valor(),
                 contaOrigem.getSaldo(),
                 destinoConhecido ? "nao" : "sim",
@@ -443,10 +488,12 @@ public class TransacaoService {
     private RiscoFraude classificarRisco(double probabilidade) {
 
         if (probabilidade >= 0.80) {
+
             return RiscoFraude.ALTO;
         }
 
         if (probabilidade >= 0.50) {
+
             return RiscoFraude.MEDIO;
         }
 
