@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Banco Elas</title>
+    <link rel="icon" href="img/marca.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="topo">
+    <div class="topo__conteudo">
+        <a class="marca" href="#" aria-label="Banco Elas, início">
+            <img src="img/marca.svg" alt="" width="32" height="32">
+            <span class="marca__nome">Banco <strong>Elas</strong></span>
+        </a>
+        <p class="marca__slogan">Inteligência e segurança financeira</p>
+        <button class="botao botao--contorno botao--pequeno escondido" id="botao-sair" type="button">Sair</button>
+    </div>
+</header>
+
+<main>
+
+    <!-- Tela de acesso -->
+    <section class="tela tela--acesso" id="tela-acesso">
+        <div class="acesso">
+            <div class="acesso__texto">
+                <h1>Seu banco digital, simples e seguro.</h1>
+                <p>Cada transferência passa por uma análise inteligente de risco antes de ser concluída.</p>
+            </div>
+
+            <form class="cartao acesso__formulario" id="form-acesso" novalidate>
+                <h2>Acessar conta</h2>
+                <label class="campo">
+                    <span>Número de identificação da conta</span>
+                    <input type="number" id="acesso-conta" min="1" placeholder="Ex.: 1" required>
+                </label>
+                <button class="botao botao--primario botao--largo" type="submit">Entrar</button>
+                <p class="acesso__divisor"><span>ou</span></p>
+                <button class="botao botao--contorno botao--largo" type="button" id="botao-abrir-conta">Abrir minha conta</button>
+            </form>
+        </div>
+    </section>
+
+    <!-- Painel da conta -->
+    <section class="tela escondido" id="tela-painel">
+        <div class="painel">
+
+            <div class="saudacao">
+                <h1 id="saudacao-nome">Olá!</h1>
+                <p id="saudacao-data"></p>
+            </div>
+
+            <article class="cartao saldo">
+                <div class="saldo__topo">
+                    <span class="saldo__rotulo">Saldo em conta</span>
+                    <button class="saldo__olho" id="botao-ocultar-saldo" type="button" aria-label="Ocultar saldo" aria-pressed="false">
+                        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 5c-5 0-9 4.5-10 7 1 2.5 5 7 10 7s9-4.5 10-7c-1-2.5-5-7-10-7Zm0 11.5A4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 0 1 0 9Zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z"/></svg>
+                    </button>
+                </div>
+                <strong class="saldo__valor" id="saldo-valor">R$ 0,00</strong>
+                <p class="saldo__detalhe" id="saldo-detalhe"></p>
+                <p class="saldo__conta" id="saldo-conta"></p>
+            </article>
+
+            <nav class="acoes" aria-label="Operações">
+                <button class="acao" type="button" data-operacao="TRANSFERENCIA">
+                    <span class="acao__icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 7h12.6l-3.3-3.3L14.7 2.3 20.4 8l-5.7 5.7-1.4-1.4L16.6 9H4V7Zm16 10H7.4l3.3 3.3-1.4 1.4L3.6 16l5.7-5.7 1.4 1.4L7.4 15H20v2Z"/></svg></span>
+                    Transferir
+                </button>
+                <button class="acao" type="button" data-operacao="DEPOSITO">
+                    <span class="acao__icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 4h2v9.2l3.3-3.3 1.4 1.4L12 17l-5.7-5.7 1.4-1.4 3.3 3.3V4ZM5 19h14v2H5v-2Z"/></svg></span>
+                    Depositar
+                </button>
+                <button class="acao" type="button" data-operacao="SAQUE">
+                    <span class="acao__icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13 20h-2v-9.2l-3.3 3.3-1.4-1.4L12 7l5.7 5.7-1.4 1.4-3.3-3.3V20ZM5 3h14v2H5V3Z"/></svg></span>
+                    Sacar
+                </button>
+                <a class="acao" href="#movimentacoes">
+                    <span class="acao__icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 2h9l5 5v15H6V2Zm8 1.5V8h4.5L14 3.5ZM8 11v2h10v-2H8Zm0 4v2h10v-2H8Z"/></svg></span>
+                    Extrato
+                </a>
+            </nav>
+
+            <article class="cartao monitoramento">
+                <div class="cartao__cabecalho">
+                    <h2>Monitoramento inteligente</h2>
+                    <span class="selo selo--verde">Análise de fraude ativa</span>
+                </div>
+                <div class="monitoramento__grade">
+                    <div class="indicador indicador--aprovada">
+                        <strong id="resumo-aprovadas">0</strong>
+                        <span>Transações aprovadas</span>
+                    </div>
+                    <div class="indicador indicador--analise">
+                        <strong id="resumo-analise">0</strong>
+                        <span>Em análise</span>
+                    </div>
+                    <div class="indicador indicador--suspeita">
+                        <strong id="resumo-suspeitas">0</strong>
+                        <span>Suspeitas bloqueadas</span>
+                    </div>
+                </div>
+            </article>
+
+            <article class="cartao movimentacoes" id="movimentacoes">
+                <div class="cartao__cabecalho">
+                    <h2>Últimas movimentações</h2>
+                    <button class="link" type="button" id="botao-atualizar">Atualizar</button>
+                </div>
+                <ul class="lista-movimentacoes" id="lista-movimentacoes"></ul>
+            </article>
+
+        </div>
+    </section>
+
+</main>
+
+<footer class="rodape">
+    <p>Banco Elas · Projeto Final Elas Tech</p>
+</footer>
+
+<!-- Janela de operações e cadastro -->
+<div class="sobreposicao escondido" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+    <div class="modal">
+        <div class="modal__cabecalho">
+            <h2 id="modal-titulo"></h2>
+            <button class="modal__fechar" type="button" id="botao-fechar-modal" aria-label="Fechar">&times;</button>
+        </div>
+        <div class="modal__corpo" id="modal-corpo"></div>
+    </div>
+</div>
+
+<!-- Assistente Elas -->
+<button class="chat-botao escondido" type="button" id="chat-botao" aria-expanded="false" aria-controls="chat">
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M4 4h16v12H7.2L4 19.2V4Zm2 2v8.4l.4-.4H18V6H6Zm2 2h8v2H8V8Zm0 3h5v2H8v-2Z"/></svg>
+    <span>Fale com a Elas</span>
+</button>
+
+<aside class="chat escondido" id="chat" aria-label="Assistente Elas">
+    <div class="chat__cabecalho">
+        <div class="chat__identidade">
+            <span class="chat__avatar" aria-hidden="true">E</span>
+            <div>
+                <strong>Elas</strong>
+                <span>Assistente virtual</span>
+            </div>
+        </div>
+        <button class="modal__fechar" type="button" id="chat-fechar" aria-label="Fechar assistente">&times;</button>
+    </div>
+    <div class="chat__mensagens" id="chat-mensagens" aria-live="polite"></div>
+    <div class="chat__sugestoes" id="chat-sugestoes">
+        <button type="button" class="sugestao">Qual é o meu saldo?</button>
+        <button type="button" class="sugestao">Qual foi minha última transação?</button>
+        <button type="button" class="sugestao">Como funciona a análise de fraude?</button>
+    </div>
+    <form class="chat__formulario" id="chat-formulario">
+        <input type="text" id="chat-entrada" placeholder="Digite sua mensagem" maxlength="2000" autocomplete="off" aria-label="Mensagem">
+        <button class="botao botao--primario" type="submit" aria-label="Enviar">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3 20.5v-6.2L11 12 3 9.7V3.5L22 12 3 20.5Z"/></svg>
+        </button>
+    </form>
+</aside>
+
+<div class="avisos" id="avisos" aria-live="assertive"></div>
+
+<script src="js/api.js"></script>
+<script src="js/formatar.js"></script>
+<script src="js/chat.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
