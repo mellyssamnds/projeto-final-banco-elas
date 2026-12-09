@@ -1,5 +1,7 @@
 package com.bancoelas.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import com.bancoelas.dto.ConsultaTransacaoResponse;
 import com.bancoelas.dto.ConsultaTransacaoResumoResponse;
 import com.bancoelas.service.ConsultaTransacaoService;
@@ -23,12 +25,14 @@ public class ConsultaTransacaoController {
     }
 
     @GetMapping("/transacoes/{id}")
+    @PreAuthorize("@autorizacao.transacaoDoCliente(#id)")
     @Operation(summary = "Consulta o resultado de uma transação")
     public ConsultaTransacaoResponse buscarPorId(@PathVariable Long id) {
         return consultaService.buscarPorId(id);
     }
 
     @GetMapping("/contas/{id}/transacoes")
+    @PreAuthorize("@autorizacao.contaDoCliente(#id)")
     @Operation(summary = "Extrato da conta, da transação mais recente para a mais antiga")
     public List<ConsultaTransacaoResponse> listarExtrato(@PathVariable Long id) {
         return consultaService.listarExtrato(id);
@@ -36,12 +40,14 @@ public class ConsultaTransacaoController {
 
     // O caminho fixo "suspeitas" tem prioridade sobre "/transacoes/{id}"
     @GetMapping("/transacoes/suspeitas")
+    @PreAuthorize("hasRole('ANALISTA')")
     @Operation(summary = "Lista transações com status SUSPEITA ou EM_ANALISE")
     public List<ConsultaTransacaoResponse> listarSuspeitas() {
         return consultaService.listarSuspeitas();
     }
 
     @GetMapping("/contas/{id}/resumo")
+    @PreAuthorize("@autorizacao.contaDoCliente(#id)")
     @Operation(summary = "Total de transações APROVADA, EM_ANALISE e SUSPEITA da conta")
     public ConsultaTransacaoResumoResponse resumir(@PathVariable Long id) {
         return consultaService.resumir(id);
