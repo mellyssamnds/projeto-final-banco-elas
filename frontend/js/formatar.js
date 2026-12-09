@@ -5,6 +5,18 @@ const formatar = {
         return formatoMoeda.format(Number(valor) || 0);
     },
 
+    mascaraMoeda(texto) {
+        const digitos = String(texto).replace(/\D/g, "").replace(/^0+/, "").slice(0, 11);
+        if (!digitos) return "";
+        const centavos = Number(digitos);
+        return (centavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    },
+
+    valorDigitado(texto) {
+        const digitos = String(texto).replace(/\D/g, "");
+        return digitos ? Number(digitos) / 100 : null;
+    },
+
     dataRelativa(dataIso) {
         const data = new Date(dataIso);
         const hoje = new Date();

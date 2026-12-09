@@ -89,18 +89,25 @@
                     <span class="selo selo--verde">Análise de fraude ativa</span>
                 </div>
                 <div class="monitoramento__grade">
-                    <div class="indicador indicador--aprovada">
+                    <button class="indicador indicador--aprovada" type="button" data-status="APROVADA">
                         <strong id="resumo-aprovadas">0</strong>
                         <span>Transações aprovadas</span>
-                    </div>
-                    <div class="indicador indicador--analise">
+                    </button>
+                    <button class="indicador indicador--analise" type="button" data-status="EM_ANALISE">
                         <strong id="resumo-analise">0</strong>
                         <span>Em análise</span>
-                    </div>
-                    <div class="indicador indicador--suspeita">
+                    </button>
+                    <button class="indicador indicador--suspeita" type="button" data-status="SUSPEITA">
                         <strong id="resumo-suspeitas">0</strong>
                         <span>Suspeitas bloqueadas</span>
+                    </button>
+                </div>
+                <div class="monitoramento__detalhes escondido" id="monitoramento-detalhes" aria-live="polite">
+                    <div class="monitoramento__detalhes-cabecalho">
+                        <h3 id="monitoramento-titulo"></h3>
+                        <button class="link" type="button" id="monitoramento-fechar">Fechar</button>
                     </div>
+                    <div id="monitoramento-lista"></div>
                 </div>
             </article>
 
