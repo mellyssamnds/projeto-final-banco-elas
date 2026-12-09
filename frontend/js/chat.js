@@ -46,7 +46,7 @@ function abrirChat() {
 
     if (!chat.mensagens.children.length) {
         adicionarMensagem(
-            "Oi! Eu sou a Elas, a assistente virtual do Banco Elas. Posso consultar seu saldo, suas últimas movimentações e tirar dúvidas sobre a análise de segurança das transferências.",
+            "Oi! Eu sou a Elisa, a assistente virtual do Banco Elas. Posso consultar seu saldo, suas últimas movimentações e tirar dúvidas sobre a análise de segurança das transferências.",
             "elas"
         );
     }
@@ -69,7 +69,7 @@ async function enviarMensagem(texto) {
     chat.entrada.value = "";
     chat.sugestoes.classList.add("escondido");
 
-    const digitando = adicionarMensagem("Elas está digitando...", "elas");
+    const digitando = adicionarMensagem("Elisa está digitando...", "elas");
     digitando.classList.add("mensagem--digitando");
     chat.entrada.disabled = true;
 
