@@ -342,8 +342,6 @@ cd backend
 ./mvnw spring-boot:run
 ```
 
-
-> No PowerShell, coloque os parâmetros `-D` entre aspas: `"-Dspring-boot.run.profiles=ai-test"`.
 > Se a porta 8080 estiver ocupada, acrescente `"-Dspring-boot.run.arguments=--server.port=8081"`.
 
 A API fica em `http://localhost:8080` e o Swagger em `http://localhost:8080/swagger-ui.html`.
@@ -425,11 +423,9 @@ Use o Swagger (`/swagger-ui.html`) com o serviço Python no ar. Sem o serviço P
   "message": "Qual é o saldo da minha conta?"
 }
 ```
-
 **Observação:** as ferramentas financeiras são registradas automaticamente durante a inicialização da aplicação.
 
 **Limitação de segurança:** nesta versão, a assistente utiliza uma conta fictícia fixa, sem autenticação ou verificação de titularidade. Todos os usuários consultam a mesma conta de demonstração. As ferramentas são exclusivamente de leitura e não permitem executar ou autorizar movimentações financeiras, conforme a RN10. Não utilize contas com dados bancários reais.
-
 
 **Sugestões de perguntas:**
 
@@ -526,7 +522,7 @@ Esta seção será atualizada com as URLs públicas e o passo a passo.
 
 - O extrato lista apenas transações iniciadas pela conta (transferências recebidas não aparecem).
 - O modelo foi treinado com uma base sintética pequena, o que gera falsos positivos, como transferências para contas recém-abertas.
-- As ferramentas da Elisa usam uma conta fixa de demonstração (perfil `ai-test`).
+- As ferramentas da Elisa usam uma conta fixa de demonstração (AI_CONTA_ID).
 - Não há autenticação nem perfis de acesso.
 - O banco é compartilhado entre os integrantes durante o desenvolvimento.
 
