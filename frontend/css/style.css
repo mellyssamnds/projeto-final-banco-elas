@@ -478,9 +478,29 @@ body:has(#tela-acesso:not(.escondido)) .rodape {
 .indicador {
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
     padding: 14px;
-    border-radius: var(--raio);
+    border: 0;
     border-left: 4px solid;
+    border-radius: var(--raio);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+
+.indicador:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--sombra);
+}
+
+.indicador--ativo {
+    box-shadow: inset 0 0 0 2px currentColor;
+}
+
+.indicador:focus-visible {
+    outline: 2px solid var(--preto);
+    outline-offset: 2px;
 }
 
 .indicador strong {
@@ -516,6 +536,22 @@ body:has(#tela-acesso:not(.escondido)) .rodape {
     list-style: none;
     max-height: 420px;
     overflow-y: auto;
+}
+
+/* Com o detalhamento aberto, o extrato acompanha a altura do monitoramento */
+@media (min-width: 901px) {
+    .painel--detalhes .movimentacoes {
+        display: flex;
+        flex-direction: column;
+        align-self: stretch;
+    }
+
+    .painel--detalhes .lista-movimentacoes {
+        flex: 1;
+        height: 0;
+        min-height: 420px;
+        max-height: none;
+    }
 }
 
 .movimentacao {
@@ -740,6 +776,103 @@ body:has(#tela-acesso:not(.escondido)) .rodape {
     font-weight: 600;
     color: var(--preto);
     text-align: right;
+}
+
+/* ---------- Detalhes do monitoramento ---------- */
+
+.monitoramento__detalhes {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--borda);
+}
+
+.monitoramento__detalhes-cabecalho {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.monitoramento__detalhes-cabecalho h3 {
+    font-size: 1rem;
+    color: var(--preto);
+}
+
+.detalhe .resultado__detalhes div {
+    padding: 6px 0;
+    font-size: .875rem;
+}
+
+.monitoramento__detalhes .lista-detalhes {
+    max-height: 520px;
+    margin-bottom: 0;
+    padding-right: 4px;
+    overflow-y: auto;
+}
+
+
+.lista-detalhes {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: 16px;
+    list-style: none;
+}
+
+.detalhe {
+    padding: 16px;
+    border: 1px solid var(--borda);
+    border-radius: var(--raio);
+}
+
+.detalhe__topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.detalhe__titulo {
+    font-weight: 600;
+    color: var(--preto);
+}
+
+.detalhe__valor {
+    display: block;
+    margin-top: 4px;
+    font-size: 1.375rem;
+    font-weight: 700;
+    color: var(--preto);
+}
+
+.detalhe__motivo {
+    margin-top: 12px;
+    padding: 12px;
+    border-left: 4px solid;
+    border-radius: var(--raio-botao);
+    font-size: .875rem;
+}
+
+.detalhe__motivo p {
+    margin: 4px 0 8px;
+}
+
+.detalhe__motivo small {
+    display: block;
+    color: var(--texto-suave);
+}
+
+.detalhe__motivo--amarelo {
+    background: var(--amarelo-claro);
+    border-color: var(--amarelo);
+    color: var(--ambar);
+}
+
+.detalhe__motivo--vermelho {
+    background: var(--vermelho-claro);
+    border-color: var(--vermelho);
+    color: var(--vermelho);
 }
 
 /* ---------- Assistente ---------- */
