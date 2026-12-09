@@ -1,4 +1,3 @@
-const CHAVE_CONTA = "bancoElas.contaId";
 const CHAVE_SALDO_OCULTO = "bancoElas.saldoOculto";
 
 const estado = {
@@ -54,11 +53,28 @@ async function entrar(contaId) {
 
     estado.conta = conta;
     estado.cliente = cliente;
-    localStorage.setItem(CHAVE_CONTA, conta.id);
 
     mostrarTela("painel");
     renderizarCabecalho();
     await carregarMovimentacoes();
+}
+
+// Depois do login: abre a primeira conta da cliente (ou o fluxo de abertura, se ainda não tem)
+async function iniciarSessao(clienteId) {
+    const contas = await api.minhasContas();
+    if (!contas.length) {
+        const cliente = await api.buscarCliente(clienteId);
+        escolherTipoConta(cliente);
+        return;
+    }
+    await entrar(contas[0].id);
+}
+
+async function autenticar(email, senha) {
+    sessao.limpar();
+    const resposta = await api.login({ email, senha });
+    sessao.salvar(resposta.token, resposta.clienteId);
+    return resposta;
 }
 
 function sair() {
@@ -67,7 +83,7 @@ function sair() {
     estado.extrato = null;
     estado.filtroMonitoramento = null;
     renderizarMonitoramento();
-    localStorage.removeItem(CHAVE_CONTA);
+    sessao.limpar();
     sessionStorage.removeItem("bancoElas.conversa");
     el("chat-mensagens").innerHTML = "";
     el("chat-sugestoes").classList.remove("escondido");
@@ -82,7 +98,7 @@ function renderizarCabecalho() {
     const saldo = Number(conta.saldo);
     const limite = Number(conta.limiteChequeEspecial);
 
-    el("saudacao-nome").textContent = `Olá, ${formatar.primeiroNome(cliente.nome)}!`;
+    el("saudacao-nome").textContent = `Olá, ${cliente.nome}!`;
     el("saudacao-data").textContent = formatar.dataPorExtenso();
 
     el("saldo-valor").textContent = formatar.moeda(saldo);
@@ -221,6 +237,11 @@ function abrirCadastro() {
                 <span>Data de nascimento</span>
                 <input type="date" name="dataNascimento" max="${hoje}" required>
             </label>
+            <label class="campo">
+                <span>Senha</span>
+                <input type="password" name="senha" autocomplete="new-password" minlength="6" required>
+                <span class="campo__ajuda">Mínimo de 6 caracteres. Você vai usá-la para entrar.</span>
+            </label>
             <button class="botao botao--primario" type="submit">Continuar</button>
         </form>`);
 
@@ -239,12 +260,18 @@ function abrirCadastro() {
             nome: form.nome.value.trim(),
             cpf: form.cpf.value.replace(/\D/g, ""),
             email: form.email.value.trim(),
-            dataNascimento: form.dataNascimento.value || null
+            dataNascimento: form.dataNascimento.value || null,
+            senha: form.senha.value
         };
 
         try {
             const cliente = await comBotaoCarregando(form.querySelector("button"), "Salvando...",
-                () => api.criarCliente(dados));
+                async () => {
+                    const criado = await api.criarCliente(dados);
+                    // Entra automaticamente para poder abrir a conta (as rotas exigem login)
+                    await autenticar(dados.email, dados.senha);
+                    return criado;
+                });
             escolherTipoConta(cliente);
         } catch (erro) {
             avisarErro(erro);
@@ -256,7 +283,7 @@ function escolherTipoConta(cliente) {
     abrirModal("Abrir minha conta", `
         <form class="formulario" id="form-conta">
             <span class="formulario__passo">Passo 2 de 2 · Tipo de conta</span>
-            <p>Tudo certo, ${escaparHtml(formatar.primeiroNome(cliente.nome))}! Agora escolha o tipo da sua conta.</p>
+            <p>Tudo certo, ${escaparHtml(cliente.nome)}! Agora escolha o tipo da sua conta.</p>
             <div class="opcoes">
                 <label class="opcao">
                     <input type="radio" name="tipo" value="CORRENTE" checked>
@@ -288,7 +315,7 @@ function contaCriada(conta) {
         <div class="resultado resultado--aprovada">
             <span class="resultado__icone" aria-hidden="true">✓</span>
             <h3>Bem-vinda ao Banco Elas!</h3>
-            <p>Guarde a identificação da sua conta: é com ela que você acessa o painel.</p>
+            <p>Guarde a identificação da sua conta: é com ela que outras pessoas fazem transferências para você. Seu acesso é com e-mail e senha.</p>
             <dl class="resultado__detalhes">
                 <div><dt>Identificação</dt><dd>${conta.id}</dd></div>
                 <div><dt>Número da conta</dt><dd>${escaparHtml(conta.numeroConta)}</dd></div>
@@ -594,14 +621,18 @@ function alternarMonitoramento(statusFiltro) {
 
 el("form-acesso").addEventListener("submit", async (evento) => {
     evento.preventDefault();
-    const contaId = el("acesso-conta").value;
-    if (!contaId) {
-        avisar("Informe a identificação da sua conta.");
+    const email = el("acesso-email").value.trim();
+    const senha = el("acesso-senha").value;
+    if (!email || !senha) {
+        avisar("Informe seu e-mail e sua senha.");
         return;
     }
     try {
         await comBotaoCarregando(evento.submitter || evento.target.querySelector("button[type=submit]"),
-            "Entrando...", () => entrar(contaId));
+            "Entrando...", async () => {
+                const resposta = await autenticar(email, senha);
+                await iniciarSessao(resposta.clienteId);
+            });
     } catch (erro) {
         avisarErro(erro);
     }
@@ -646,16 +677,22 @@ el("botao-atualizar").addEventListener("click", async () => {
 
 /* ---------- Início ---------- */
 
+window.addEventListener("sessao-expirada", () => {
+    if (!estado.conta) return;
+    sair();
+    avisar("Sua sessão expirou. Entre novamente.");
+});
+
 (async function iniciar() {
-    const contaSalva = localStorage.getItem(CHAVE_CONTA);
-    if (!contaSalva) {
+    const clienteId = sessao.obterClienteId();
+    if (!sessao.obterToken() || !clienteId) {
         mostrarTela("acesso");
         return;
     }
     try {
-        await entrar(contaSalva);
+        await iniciarSessao(clienteId);
     } catch {
-        localStorage.removeItem(CHAVE_CONTA);
+        sessao.limpar();
         mostrarTela("acesso");
     }
 })();
