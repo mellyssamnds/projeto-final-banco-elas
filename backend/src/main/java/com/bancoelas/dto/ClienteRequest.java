@@ -19,6 +19,14 @@ public record ClienteRequest(
 
         @NotNull(message = "Data de nascimento é obrigatória.")
         @Past(message = "Data de nascimento deve ficar no passado.")
-        LocalDate dataNascimento
+        LocalDate dataNascimento,
+
+        @NotBlank(message = "Senha é obrigatória.")
+        @Size(min = 6, max = 72, message = "Senha deve ter de 6 a 72 caracteres.")
+        String senha
 ) {
+    // Construtor sem senha, mantido para os testes e usos que não precisam de login
+    public ClienteRequest(String nome, String cpf, String email, LocalDate dataNascimento) {
+        this(nome, cpf, email, dataNascimento, null);
+    }
 }

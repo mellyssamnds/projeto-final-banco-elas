@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Elisa">
+    <circle cx="32" cy="32" r="30" fill="#F5DE3E" stroke="#222222" stroke-width="2.5"/>
+    <path fill="#222222" d="M18 19h28a6 6 0 0 1 6 6v14a6 6 0 0 1-6 6H33l-8 7v-7h-7a6 6 0 0 1-6-6V25a6 6 0 0 1 6-6Z"/>
+    <circle cx="25" cy="30" r="2.6" fill="#F5DE3E"/>
+    <circle cx="39" cy="30" r="2.6" fill="#F5DE3E"/>
+    <path d="M26 36q6 5 12 0" fill="none" stroke="#F5DE3E" stroke-width="2.4" stroke-linecap="round"/>
+</svg>

@@ -21,6 +21,12 @@ public class TratadorDeErros {
         return montarResposta(HttpStatus.NOT_FOUND, e.getMessage(), List.of());
     }
 
+    // 401: e-mail ou senha incorretos
+    @ExceptionHandler(NaoAutorizadoException.class)
+    public ResponseEntity<ErroResposta> tratarNaoAutorizado(NaoAutorizadoException e) {
+        return montarResposta(HttpStatus.UNAUTHORIZED, e.getMessage(), List.of());
+    }
+
     // 409: regra de negócio violada (RN01, RN04...)
     @ExceptionHandler(RegraNegocioException.class)
     public ResponseEntity<ErroResposta> tratarRegraNegocio(RegraNegocioException e) {

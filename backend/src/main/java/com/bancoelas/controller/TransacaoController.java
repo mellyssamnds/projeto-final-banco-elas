@@ -1,6 +1,8 @@
 
 package com.bancoelas.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import com.bancoelas.dto.TransacaoRequestDTO;
 import com.bancoelas.dto.TransacaoResponseDTO;
 import com.bancoelas.service.TransacaoService;
@@ -24,6 +26,7 @@ public class TransacaoController {
     }
 
     @PostMapping
+    @PreAuthorize("@autorizacao.podeMovimentar(#request)")
     public ResponseEntity<TransacaoResponseDTO> realizar(
             @Valid @RequestBody TransacaoRequestDTO request) {
 

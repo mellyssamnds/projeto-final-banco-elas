@@ -1,5 +1,7 @@
 package com.bancoelas.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 
 import com.bancoelas.dto.ClienteRequest;
 import com.bancoelas.dto.ClienteResponse;
@@ -35,11 +37,13 @@ public class ClienteController {
     }
 
     @GetMapping
+    @PreAuthorize("hasRole('ANALISTA')")
     public List<ClienteResponse> listar() {
         return clienteService.listar();
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("@autorizacao.ehOCliente(#id)")
     public ClienteResponse buscarPorId(@PathVariable Long id) {
         return clienteService.buscarPorId(id);
     }

@@ -24,6 +24,10 @@ public class Cliente {
     @Column(nullable = false)
     private LocalDate dataNascimento;
 
+    // Hash BCrypt da senha (nunca a senha em texto). Nulo em clientes antigos, sem login.
+    @Column(name = "senha_hash")
+    private String senhaHash;
+
     public Cliente() {}
 
     public Long getId() {
@@ -64,5 +68,13 @@ public class Cliente {
 
     public void setDataNascimento(LocalDate dataNascimento) {
         this.dataNascimento = dataNascimento;
+    }
+
+    public String getSenhaHash() {
+        return senhaHash;
+    }
+
+    public void setSenhaHash(String senhaHash) {
+        this.senhaHash = senhaHash;
     }
 }
