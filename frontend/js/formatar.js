@@ -5,6 +5,18 @@ const formatar = {
         return formatoMoeda.format(Number(valor) || 0);
     },
 
+    // Separa o valor em partes para o cartão de saldo: R$ (pequeno), inteiro (grande) e centavos
+    moedaPartes(valor) {
+        const partes = formatoMoeda.formatToParts(Number(valor) || 0);
+        const pegar = (...tipos) => partes.filter((p) => tipos.includes(p.type)).map((p) => p.value).join("");
+        return {
+            sinal: pegar("minusSign"),
+            simbolo: pegar("currency"),
+            inteiro: pegar("integer", "group"),
+            centavos: pegar("decimal", "fraction")
+        };
+    },
+
     mascaraMoeda(texto) {
         const digitos = String(texto).replace(/\D/g, "").replace(/^0+/, "").slice(0, 11);
         if (!digitos) return "";

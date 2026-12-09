@@ -9,6 +9,40 @@ const estado = {
 
 const el = (id) => document.getElementById(id);
 
+const CHAVE_TEMA = "bancoElas.tema";
+
+/* ---------- Estados vazios ---------- */
+
+function estadoVazio({ icone: nome, titulo, texto, botao, erro = false }) {
+    const acao = botao
+        ? `<button class="botao botao--primario" type="button" data-acao="${botao.acao}">${escaparHtml(botao.texto)}</button>`
+        : "";
+    return `
+        <div class="vazio${erro ? " vazio--erro" : ""}">
+            <span class="vazio__icone" aria-hidden="true">${icone(nome)}</span>
+            <h3>${escaparHtml(titulo)}</h3>
+            <p>${escaparHtml(texto)}</p>
+            ${acao}
+        </div>`;
+}
+
+/* ---------- Tema claro/escuro ---------- */
+
+function atualizarBotaoTema() {
+    const escuro = document.documentElement.dataset.tema === "escuro";
+    el("botao-tema").setAttribute("aria-label", escuro ? "Ativar modo claro" : "Ativar modo escuro");
+    el("tema-icone").firstElementChild.setAttribute("href", escuro ? "#i-sol" : "#i-lua");
+}
+
+function alternarTema() {
+    const novo = document.documentElement.dataset.tema === "escuro" ? "claro" : "escuro";
+    document.documentElement.dataset.tema = novo;
+    try {
+        localStorage.setItem(CHAVE_TEMA, novo);
+    } catch { /* sem armazenamento: o tema vale só nesta visita */ }
+    atualizarBotaoTema();
+}
+
 /* ---------- Avisos ---------- */
 
 function avisar(mensagem, { tipo = "erro", detalhes = [] } = {}) {
@@ -101,14 +135,25 @@ function renderizarCabecalho() {
     el("saudacao-nome").textContent = `Olá, ${cliente.nome}!`;
     el("saudacao-data").textContent = formatar.dataPorExtenso();
 
-    el("saldo-valor").textContent = formatar.moeda(saldo);
-    el("saldo-detalhe").textContent = limite > 0
-        ? `Limite do cheque especial: ${formatar.moeda(limite)} · Disponível para uso: ${formatar.moeda(saldo + limite)}`
-        : "Disponível para uso: " + formatar.moeda(saldo);
+    const p = formatar.moedaPartes(saldo);
+    el("saldo-valor").innerHTML =
+        `<span class="saldo__moeda">${escaparHtml(p.sinal + p.simbolo)}</span>` +
+        `<span class="saldo__inteiro">${escaparHtml(p.inteiro)}</span>` +
+        `<span class="saldo__centavos">${escaparHtml(p.centavos)}</span>`;
 
-    const partes = [formatar.tipoConta(conta.tipo), `Nº ${conta.numeroConta}`, `Identificação ${conta.id}`];
-    if (conta.status === "BLOQUEADA") partes.push("Conta bloqueada");
-    el("saldo-conta").innerHTML = partes.map((p) => `<span>${escaparHtml(p)}</span>`).join(" · ");
+    const itensDetalhe = [["Disponível para uso", formatar.moeda(saldo + limite)]];
+    if (limite > 0) itensDetalhe.push(["Limite do cheque especial", formatar.moeda(limite)]);
+    el("saldo-detalhe").innerHTML = itensDetalhe
+        .map(([rotulo, valor]) => `<div><span>${rotulo}</span><strong>${valor}</strong></div>`)
+        .join("");
+
+    const chips = [
+        `<span class="chip">${icone("banco")}${escaparHtml(formatar.tipoConta(conta.tipo))}</span>`,
+        `<span class="chip">${icone("numero")}Nº ${escaparHtml(conta.numeroConta)}</span>`,
+        `<button class="chip chip--botao" type="button" data-copiar="${conta.id}" title="Copiar identificação" aria-label="Copiar identificação ${conta.id}">Identificação ${conta.id}${icone("copiar")}</button>`
+    ];
+    if (conta.status === "BLOQUEADA") chips.push(`<span class="chip chip--alerta">${icone("bloqueada")}Conta bloqueada</span>`);
+    el("saldo-conta").innerHTML = chips.join("");
 
     aplicarSaldoOculto();
 }
@@ -121,6 +166,7 @@ function aplicarSaldoOculto() {
     });
     botao.setAttribute("aria-pressed", String(oculto));
     botao.setAttribute("aria-label", oculto ? "Mostrar saldo" : "Ocultar saldo");
+    el("saldo-olho-icone").firstElementChild.setAttribute("href", oculto ? "#i-olho-fechado" : "#i-olho");
 }
 
 async function recarregarConta() {
@@ -139,12 +185,20 @@ async function carregarMovimentacoes() {
         el("resumo-aprovadas").textContent = resumo.value.aprovadas;
         el("resumo-analise").textContent = resumo.value.emAnalise;
         el("resumo-suspeitas").textContent = resumo.value.suspeitas;
+        renderizarProporcao(resumo.value);
+    } else {
+        renderizarProporcao(null);
     }
 
     const lista = el("lista-movimentacoes");
     if (extrato.status === "rejected") {
         estado.extrato = null;
-        lista.innerHTML = `<li class="lista-vazia">Não foi possível carregar o extrato agora.</li>`;
+        lista.innerHTML = `<li>${estadoVazio({
+            icone: "alerta", erro: true,
+            titulo: "Não foi possível carregar o extrato",
+            texto: "Verifique sua conexão e tente de novo.",
+            botao: { texto: "Tentar novamente", acao: "recarregar" }
+        })}</li>`;
         return;
     }
 
@@ -153,7 +207,67 @@ async function carregarMovimentacoes() {
 
     lista.innerHTML = extrato.value.length
         ? extrato.value.map(itemMovimentacao).join("")
-        : `<li class="lista-vazia">Nenhuma movimentação por aqui ainda.</li>`;
+        : `<li>${estadoVazio({
+            icone: "extrato",
+            titulo: "Você ainda não tem movimentações",
+            texto: "Faça um depósito para começar a usar sua conta.",
+            botao: { texto: "Fazer um depósito", acao: "depositar" }
+        })}</li>`;
+}
+
+// Percentuais inteiros que somam 100 (maior resto), para a legenda não fechar em 99% ou 101%
+function percentuaisInteiros(valores) {
+    const total = valores.reduce((a, b) => a + b, 0);
+    const brutos = valores.map((v) => (v / total) * 100);
+    const base = brutos.map(Math.floor);
+    let faltam = 100 - base.reduce((a, b) => a + b, 0);
+    brutos.map((b, i) => [b - Math.floor(b), i])
+        .sort((a, b) => b[0] - a[0])
+        .forEach(([, i]) => { if (faltam-- > 0) base[i] += 1; });
+    return base;
+}
+
+function renderizarProporcao(resumo) {
+    const caixa = el("proporcao");
+    if (!resumo) {
+        caixa.classList.add("escondido");
+        return;
+    }
+
+    const itens = [
+        { chave: "aprovada", rotulo: "aprovadas", singular: "aprovada", total: resumo.aprovadas, cor: "var(--verde)" },
+        { chave: "analise", rotulo: "em análise", singular: "em análise", total: resumo.emAnalise, cor: "#F0CF2A" },
+        { chave: "suspeita", rotulo: "suspeitas", singular: "suspeita", total: resumo.suspeitas, cor: "#D14B4B" }
+    ];
+    const soma = itens.reduce((a, i) => a + i.total, 0);
+    const barra = el("proporcao-barra");
+    const legenda = el("proporcao-legenda");
+    const aviso = el("proporcao-aviso");
+    caixa.classList.remove("escondido");
+
+    if (soma === 0) {
+        barra.innerHTML = "";
+        barra.setAttribute("aria-label", "Nenhuma transação analisada ainda");
+        legenda.innerHTML = "";
+        aviso.textContent = "Quando você fizer transações, a proporção entre aprovadas, em análise e suspeitas aparece aqui.";
+        aviso.classList.remove("escondido");
+        return;
+    }
+
+    aviso.classList.add("escondido");
+    const percentuais = percentuaisInteiros(itens.map((i) => i.total));
+    itens.forEach((item, i) => { item.percentual = percentuais[i]; });
+    const presentes = itens.filter((i) => i.total > 0);
+
+    barra.innerHTML = presentes
+        .map((i) => `<span class="proporcao__trecho proporcao__trecho--${i.chave}" style="flex-grow:${i.total}"></span>`)
+        .join("");
+    barra.setAttribute("aria-label", "Proporção das transações: " + presentes
+        .map((i) => `${i.total} ${i.total === 1 ? i.singular : i.rotulo} (${i.percentual}%)`)
+        .join(", "));
+    legenda.innerHTML = presentes
+        .map((i) => `<li style="--cor:${i.cor}"><strong>${i.percentual}%</strong> ${i.rotulo}</li>`)
+        .join("");
 }
 
 function descreverMovimentacao(t) {
@@ -184,9 +298,14 @@ function itemMovimentacao(t) {
     const sinal = info.entrada ? "+ " : "− ";
     const subtitulo = info.subtitulo ? `${escaparHtml(info.subtitulo)} · ` : "";
 
+    // Mantém o símbolo de sempre; só bloqueada (círculo vermelho) e pendente (relógio) ganham ícone
+    const variante = t.status === "SUSPEITA" ? { classe: "bloqueada", conteudo: icone("bloqueada") }
+        : t.status === "PENDENTE" ? { classe: "pendente", conteudo: icone("analise") }
+        : { classe: info.entrada ? "entrada" : "saida", conteudo: info.simbolo };
+
     return `
         <li class="movimentacao">
-            <span class="movimentacao__icone movimentacao__icone--${info.entrada ? "entrada" : "saida"}" aria-hidden="true">${info.simbolo}</span>
+            <span class="movimentacao__icone movimentacao__icone--${variante.classe}" aria-hidden="true">${variante.conteudo}</span>
             <div>
                 <span class="movimentacao__titulo">${escaparHtml(info.titulo)}</span>
                 <span class="movimentacao__data">${subtitulo}${formatar.dataRelativa(t.dataHora)}</span>
@@ -313,7 +432,7 @@ function escolherTipoConta(cliente) {
 function contaCriada(conta) {
     abrirModal("Conta aberta", `
         <div class="resultado resultado--aprovada">
-            <span class="resultado__icone" aria-hidden="true">✓</span>
+            <span class="resultado__icone" aria-hidden="true">${icone("ok")}</span>
             <h3>Bem-vinda ao Banco Elas!</h3>
             <p>Guarde a identificação da sua conta: é com ela que outras pessoas fazem transferências para você. Seu acesso é com e-mail e senha.</p>
             <dl class="resultado__detalhes">
@@ -446,25 +565,25 @@ function montarTransacao(tipo, form) {
 const RESULTADOS = {
     APROVADA: {
         classe: "aprovada",
-        icone: "✓",
+        icone: "ok",
         titulo: { TRANSFERENCIA: "Transferência realizada", DEPOSITO: "Depósito realizado", SAQUE: "Saque realizado" },
         texto: "A operação foi concluída com sucesso."
     },
     EM_ANALISE: {
         classe: "analise",
-        icone: "!",
+        icone: "alerta",
         titulo: { TRANSFERENCIA: "Transferência realizada, em análise" },
         texto: "O valor já foi enviado, mas a transação foi marcada para revisão pela nossa equipe de segurança."
     },
     SUSPEITA: {
         classe: "suspeita",
-        icone: "✕",
+        icone: "bloqueada",
         titulo: { TRANSFERENCIA: "Transferência bloqueada" },
         texto: "Nossa análise identificou risco alto de fraude. Por segurança, o valor não saiu da sua conta."
     },
     PENDENTE: {
         classe: "pendente",
-        icone: "…",
+        icone: "analise",
         titulo: { TRANSFERENCIA: "Transferência pendente" },
         texto: "A análise de risco está indisponível no momento. O valor não saiu da sua conta."
     }
@@ -491,7 +610,7 @@ function mostrarResultado(t) {
 
     abrirModal("Comprovante", `
         <div class="resultado resultado--${r.classe}">
-            <span class="resultado__icone" aria-hidden="true">${r.icone}</span>
+            <span class="resultado__icone" aria-hidden="true">${icone(r.icone)}</span>
             <h3>${titulo}</h3>
             <span class="resultado__valor">${formatar.moeda(t.valor)}</span>
             <p>${r.texto}</p>
@@ -509,15 +628,15 @@ function mostrarResultado(t) {
 const MONITORAMENTO = {
     APROVADA: {
         titulo: "Transações aprovadas",
-        vazio: "Nenhuma transação aprovada até agora."
+        vazio: { icone: "aprovada", titulo: "Nada aprovado por enquanto", texto: "Suas transações aprovadas vão aparecer aqui." }
     },
     EM_ANALISE: {
         titulo: "Transações em análise",
-        vazio: "Nenhuma transação em análise. Tudo certo por aqui!"
+        vazio: { icone: "analise", titulo: "Nenhuma transação em análise", texto: "Tudo certo por aqui!" }
     },
     SUSPEITA: {
         titulo: "Suspeitas bloqueadas",
-        vazio: "Nenhuma transação bloqueada. Tudo certo por aqui!"
+        vazio: { icone: "escudo-ok", titulo: "Nenhuma transação bloqueada", texto: "Tudo certo por aqui!" }
     }
 };
 
@@ -604,10 +723,10 @@ function renderizarMonitoramento() {
 
     el("monitoramento-titulo").textContent = config.titulo;
     el("monitoramento-lista").innerHTML = !estado.extrato
-        ? `<p class="lista-vazia">Não foi possível carregar as transações agora.</p>`
+        ? estadoVazio({ icone: "alerta", erro: true, titulo: "Não foi possível carregar as transações", texto: "Tente atualizar o extrato em instantes." })
         : transacoes.length
-            ? `<ul class="lista-detalhes">${transacoes.map(detalheTransacao).join("")}</ul>`
-            : `<p class="lista-vazia">${config.vazio}</p>`;
+            ? `<ul class="lista-detalhes" tabindex="0" aria-label="Detalhes das transações">${transacoes.map(detalheTransacao).join("")}</ul>`
+            : estadoVazio(config.vazio);
 
     painel.classList.remove("escondido");
 }
@@ -660,6 +779,33 @@ document.querySelectorAll("[data-operacao]").forEach((botao) => {
     botao.addEventListener("click", () => abrirOperacao(botao.dataset.operacao));
 });
 
+el("botao-tema").addEventListener("click", alternarTema);
+
+el("lista-movimentacoes").addEventListener("click", async (evento) => {
+    const botao = evento.target.closest("[data-acao]");
+    if (!botao) return;
+    if (botao.dataset.acao === "depositar") {
+        abrirOperacao("DEPOSITO");
+        return;
+    }
+    try {
+        await carregarMovimentacoes();
+    } catch (erro) {
+        avisarErro(erro);
+    }
+});
+
+el("saldo-conta").addEventListener("click", async (evento) => {
+    const botao = evento.target.closest("[data-copiar]");
+    if (!botao) return;
+    try {
+        await navigator.clipboard.writeText(botao.dataset.copiar);
+        avisar("Identificação copiada.", { tipo: "sucesso" });
+    } catch {
+        avisar("Não foi possível copiar. Selecione o número e copie manualmente.");
+    }
+});
+
 el("botao-ocultar-saldo").addEventListener("click", () => {
     const oculto = localStorage.getItem(CHAVE_SALDO_OCULTO) === "sim";
     localStorage.setItem(CHAVE_SALDO_OCULTO, oculto ? "nao" : "sim");
@@ -682,6 +828,8 @@ window.addEventListener("sessao-expirada", () => {
     sair();
     avisar("Sua sessão expirou. Entre novamente.");
 });
+
+atualizarBotaoTema();
 
 (async function iniciar() {
     const clienteId = sessao.obterClienteId();

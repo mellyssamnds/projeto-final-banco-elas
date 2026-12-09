@@ -34,9 +34,30 @@ function adicionarMensagem(texto, autora) {
     } else {
         balao.textContent = texto;
     }
-    chat.mensagens.appendChild(balao);
+    return anexarMensagem(balao, autora);
+}
+
+// A Elisa aparece com avatar ao lado do balão; a usuária só com o balão
+function anexarMensagem(balao, autora) {
+    let elemento = balao;
+    if (autora === "elas") {
+        elemento = document.createElement("div");
+        elemento.className = "mensagem-linha";
+        elemento.innerHTML = `<img class="avatar-elisa avatar-elisa--pequeno" src="img/elisa.svg" alt="" width="28" height="28">`;
+        elemento.appendChild(balao);
+    }
+    chat.mensagens.appendChild(elemento);
     chat.mensagens.scrollTop = chat.mensagens.scrollHeight;
-    return balao;
+    return elemento;
+}
+
+function mostrarDigitando() {
+    const balao = document.createElement("div");
+    balao.className = "mensagem mensagem--elas";
+    balao.setAttribute("role", "status");
+    balao.innerHTML = `<span class="so-leitor">Elisa está digitando</span>` +
+        `<span class="digitando" aria-hidden="true"><span></span><span></span><span></span></span>`;
+    return anexarMensagem(balao, "elas");
 }
 
 function abrirChat() {
@@ -69,8 +90,7 @@ async function enviarMensagem(texto) {
     chat.entrada.value = "";
     chat.sugestoes.classList.add("escondido");
 
-    const digitando = adicionarMensagem("Elisa está digitando...", "elas");
-    digitando.classList.add("mensagem--digitando");
+    const digitando = mostrarDigitando();
     chat.entrada.disabled = true;
 
     try {
