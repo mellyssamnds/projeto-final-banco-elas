@@ -8,28 +8,26 @@ import com.bancoelas.service.ConsultaTransacaoService;
 
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
 
 @Component
-@Profile("ai-test")
 public class FinancialTools {
 
     private final ContaService contaService;
     private final ConsultaTransacaoService consultaTransacaoService;
-    private final Long contaTesteId;
+    private final Long contaId;
 
     public FinancialTools(
             ContaService contaService,
             ConsultaTransacaoService consultaTransacaoService,
-            @Value("${ai.test.conta-id}") Long contaTesteId
+            @Value("${ai.conta-id}") Long contaId
     ) {
         this.contaService = contaService;
         this.consultaTransacaoService = consultaTransacaoService;
-        this.contaTesteId = contaTesteId;
+        this.contaId = contaId;
     }
 
     // TOOL 1 - Consultar saldo
@@ -46,7 +44,7 @@ public class FinancialTools {
 
         try {
             return Map.of(
-                    "saldo", contaService.consultarSaldo(contaTesteId),
+                    "saldo", contaService.consultarSaldo(contaId),
                     "moeda", "BRL"
             );
 
@@ -72,7 +70,7 @@ public class FinancialTools {
 
         try {
             return TransacaoToolDTO.de(
-                    consultaTransacaoService.buscarUltima(contaTesteId)
+                    consultaTransacaoService.buscarUltima(contaId)
             );
 
         } catch (NaoEncontradoException e) {
@@ -98,7 +96,7 @@ public class FinancialTools {
         try {
             List<TransacaoToolDTO> suspeitas =
                     consultaTransacaoService
-                            .listarExtrato(contaTesteId)
+                            .listarExtrato(contaId)
                             .stream()
                             .filter(transacao ->
                                     transacao.status() == StatusTransacao.SUSPEITA

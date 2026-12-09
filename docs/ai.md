@@ -1,12 +1,12 @@
 # Assistente Virtual — Banco Elas
 
-- Implementação da assistente virtual utilizando Spring AI e integração com a API da Groq (GPT-OSS 120B).
-- Configuração da chave da API por variável de ambiente, evitando a exposição de credenciais.
-- Gerenciamento de memória conversacional individualizada por `conversationId`.
-- Implementação de system prompt para atendimento bancário, segurança financeira e prevenção de fraudes.
-- Atendimento à RN10: a assistente não pode executar ou autorizar movimentações financeiras.
-- Implementação das ferramentas de leitura `consultarSaldo`, `consultarUltimaTransacao` e `listarSuspeitas`, integradas aos serviços bancários existentes.
-- Utilização de DTOs específicos para minimizar a exposição de dados financeiros ao modelo de linguagem.
-- **Endpoint:** `POST /api/chat` — recebe a mensagem e o identificador da conversa, retornando a resposta da assistente.
-- Validação por testes de memória, consultas financeiras, chamadas combinadas de ferramentas e segurança.
-- As ferramentas financeiras são habilitadas pelo perfil `ai-test`, utilizando uma conta de demonstração previamente configurada.
+- Implementação da assistente virtual utilizando Spring AI e integração com a API da Groq.
+- Configuração das credenciais por variáveis de ambiente.
+- Gerenciamento de memória conversacional por `conversationId`.
+- System prompt com regras de segurança bancária e prevenção de fraudes.
+- Implementação da RN10: a assistente não executa nem autoriza movimentações financeiras.
+- Ferramentas exclusivamente de leitura: `consultarSaldo`, `consultarUltimaTransacao` e `listarSuspeitas`.
+- Integração com os serviços de contas e transações existentes.
+- Endpoint `POST /api/chat`, responsável pelo recebimento de mensagens e retorno das respostas.
+- As ferramentas são registradas automaticamente durante a inicialização do backend.
+- Para demonstração, configure `GROQ_API_KEY` e `AI_CONTA_ID` no arquivo `.env`, utilizando uma conta fictícia cadastrada no banco.
