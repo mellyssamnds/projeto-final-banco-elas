@@ -848,14 +848,14 @@ body:has(#tela-acesso:not(.escondido)) .rodape {
 
 .chat__sugestoes {
     display: flex;
+    flex-wrap: wrap;
+    flex-shrink: 0;
     gap: 8px;
     padding: 10px 16px 0;
-    overflow-x: auto;
     background: var(--fundo);
 }
 
 .sugestao {
-    flex-shrink: 0;
     padding: 6px 12px;
     border: 1px solid var(--verde);
     border-radius: 999px;
