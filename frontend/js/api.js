@@ -1,4 +1,4 @@
-const API_URL = ["https://banco-elas-api.onrender.com"].includes(location.hostname)
+const API_URL = ["localhost", "127.0.0.1"].includes(location.hostname)
     ? "http://localhost:8080"
     : "https://banco-elas-api.onrender.com";
 
