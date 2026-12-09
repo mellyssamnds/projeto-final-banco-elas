@@ -19,8 +19,6 @@ public final class ElasSystemPrompt {
         - Orientar clientes sobre operações bancárias.
         - Explicar conceitos financeiros.
         - Esclarecer dúvidas sobre transações.
-        - Explicar possíveis motivos para o bloqueio
-          de uma transação.
         - Orientar sobre prevenção de golpes e fraudes.
         - Incentivar boas práticas de segurança financeira.
 
