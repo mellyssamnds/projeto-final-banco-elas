@@ -6,6 +6,7 @@ import com.bancoelas.exception.NaoEncontradoException;
 import com.bancoelas.exception.RegraNegocioException;
 import com.bancoelas.model.Cliente;
 import com.bancoelas.repository.ClienteRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,9 +16,11 @@ import java.util.List;
 public class ClienteService {
 
     private final ClienteRepository clienteRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    public ClienteService(ClienteRepository clienteRepository){
+    public ClienteService(ClienteRepository clienteRepository, PasswordEncoder passwordEncoder){
         this.clienteRepository = clienteRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Transactional
@@ -27,11 +30,19 @@ public class ClienteService {
             throw new RegraNegocioException("Já existe um cliente cadastrado com este CPF.");
         }
 
+        // E-mail único: ele é o login
+        if (clienteRepository.existsByEmailIgnoreCase(request.email())) {
+            throw new RegraNegocioException("Já existe um cliente cadastrado com este e-mail.");
+        }
+
         Cliente cliente = new Cliente();
         cliente.setNome(request.nome());
         cliente.setCpf(request.cpf());
         cliente.setEmail(request.email());
         cliente.setDataNascimento(request.dataNascimento());
+        if (request.senha() != null) {
+            cliente.setSenhaHash(passwordEncoder.encode(request.senha()));
+        }
 
         return ClienteResponse.de(clienteRepository.save(cliente));
     }

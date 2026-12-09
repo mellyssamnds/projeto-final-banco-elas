@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Propagation;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
 @Service
@@ -86,6 +87,14 @@ public class ContaService {
         } while (contaRepository.existsByNumeroConta(numeroConta));
 
         return numeroConta;
+    }
+
+    // Contas do cliente autenticado
+    @Transactional(readOnly = true)
+    public List<ContaResponse> listarPorCliente(Long clienteId) {
+        return contaRepository.findByClienteIdOrderByIdAsc(clienteId).stream()
+                .map(ContaResponse::de)
+                .toList();
     }
 
     // Busca uma conta pelo ID ou lança exceção

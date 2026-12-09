@@ -12,6 +12,9 @@ import java.util.Optional;
 
 public interface TransacaoRepository extends JpaRepository<Transacao, Long> {
 
+    // Autorização: a transação foi iniciada por uma conta deste cliente?
+    boolean existsByIdAndContaClienteId(Long id, Long clienteId);
+
     // Alimenta destino_novo: a origem já enviou uma transferência efetivada para este destino?
     boolean existsByContaIdAndContaDestinoIdAndTipoAndStatusIn(
             Long contaOrigemId,

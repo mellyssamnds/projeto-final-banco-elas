@@ -42,7 +42,8 @@ class ClienteControllerTest {
               "nome": "Maria Silva",
               "cpf": "52998224725",
               "email": "maria.silva@example.com",
-              "dataNascimento": "1990-05-10"
+              "dataNascimento": "1990-05-10",
+              "senha": "senha123"
             }
             """;
 

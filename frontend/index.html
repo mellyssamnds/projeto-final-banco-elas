@@ -33,8 +33,12 @@
             <form class="cartao acesso__formulario" id="form-acesso" novalidate>
                 <h2>Acessar conta</h2>
                 <label class="campo">
-                    <span>Número de identificação da conta</span>
-                    <input type="number" id="acesso-conta" min="1" placeholder="Ex.: 1" required>
+                    <span>E-mail</span>
+                    <input type="email" id="acesso-email" autocomplete="username" placeholder="voce@exemplo.com" required>
+                </label>
+                <label class="campo">
+                    <span>Senha</span>
+                    <input type="password" id="acesso-senha" autocomplete="current-password" required>
                 </label>
                 <button class="botao botao--primario botao--largo" type="submit">Entrar</button>
                 <p class="acesso__divisor"><span>ou</span></p>
