@@ -3,7 +3,9 @@ const CHAVE_SALDO_OCULTO = "bancoElas.saldoOculto";
 
 const estado = {
     conta: null,
-    cliente: null
+    cliente: null,
+    extrato: null,
+    filtroMonitoramento: null
 };
 
 const el = (id) => document.getElementById(id);
@@ -62,6 +64,9 @@ async function entrar(contaId) {
 function sair() {
     estado.conta = null;
     estado.cliente = null;
+    estado.extrato = null;
+    estado.filtroMonitoramento = null;
+    renderizarMonitoramento();
     localStorage.removeItem(CHAVE_CONTA);
     sessionStorage.removeItem("bancoElas.conversa");
     el("chat-mensagens").innerHTML = "";
@@ -122,9 +127,13 @@ async function carregarMovimentacoes() {
 
     const lista = el("lista-movimentacoes");
     if (extrato.status === "rejected") {
+        estado.extrato = null;
         lista.innerHTML = `<li class="lista-vazia">Não foi possível carregar o extrato agora.</li>`;
         return;
     }
+
+    estado.extrato = extrato.value;
+    renderizarMonitoramento();
 
     lista.innerHTML = extrato.value.length
         ? extrato.value.map(itemMovimentacao).join("")
@@ -352,7 +361,7 @@ function abrirOperacao(tipo) {
             ${campoDestino}
             <label class="campo">
                 <span>Valor (R$)</span>
-                <input type="number" name="valor" min="0.01" step="0.01" placeholder="0,00" required>
+                <input type="text" name="valor" inputmode="numeric" autocomplete="off" placeholder="0,00" required>
                 <span class="campo__ajuda">${ajudaValor}</span>
             </label>
             ${campoModalidade}
@@ -365,6 +374,9 @@ function abrirOperacao(tipo) {
 
     const form = el("form-operacao");
     form.querySelector("[data-fechar]").addEventListener("click", fecharModal);
+    form.valor.addEventListener("input", () => {
+        form.valor.value = formatar.mascaraMoeda(form.valor.value);
+    });
 
     form.addEventListener("submit", async (evento) => {
         evento.preventDefault();
@@ -385,7 +397,7 @@ function abrirOperacao(tipo) {
 
 function montarTransacao(tipo, form) {
     const minhaConta = estado.conta.id;
-    const valor = form.valor.value ? Number(form.valor.value) : null;
+    const valor = formatar.valorDigitado(form.valor.value);
     const categoria = form.categoria?.value || null;
 
     if (tipo === "DEPOSITO") {
@@ -465,6 +477,119 @@ function mostrarResultado(t) {
     el("modal-corpo").querySelector("[data-fechar]").addEventListener("click", fecharModal);
 }
 
+/* ---------- Detalhes do monitoramento ---------- */
+
+const MONITORAMENTO = {
+    APROVADA: {
+        titulo: "Transações aprovadas",
+        vazio: "Nenhuma transação aprovada até agora."
+    },
+    EM_ANALISE: {
+        titulo: "Transações em análise",
+        vazio: "Nenhuma transação em análise. Tudo certo por aqui!"
+    },
+    SUSPEITA: {
+        titulo: "Suspeitas bloqueadas",
+        vazio: "Nenhuma transação bloqueada. Tudo certo por aqui!"
+    }
+};
+
+const CRITERIOS_ANALISE = "valor da transação, saldo disponível, horário, modalidade, categoria, " +
+    "se a conta de destino é nova para você, há quanto tempo ela foi aberta e " +
+    "quantas transações você fez nas últimas 24 horas";
+
+function motivoDaTransacao(t) {
+    const probabilidade = formatar.percentual(t.probabilidadeFraude);
+
+    if (t.status === "SUSPEITA") {
+        return `Nossa análise de fraude estimou ${probabilidade} de chance de fraude, ` +
+            "acima do limite de 80% (risco alto). Por segurança, a transferência foi bloqueada " +
+            "e o valor não saiu da sua conta.";
+    }
+    if (t.status === "EM_ANALISE") {
+        return `Nossa análise de fraude estimou ${probabilidade} de chance de fraude, ` +
+            "entre 50% e 79% (risco médio). A transferência foi concluída e ficou marcada " +
+            "para revisão da equipe de segurança.";
+    }
+    return null;
+}
+
+function detalheTransacao(t) {
+    const info = descreverMovimentacao(t);
+    const status = formatar.status[t.status] || formatar.status.PENDENTE;
+    const motivo = motivoDaTransacao(t);
+
+    const linhas = [];
+    if (t.tipo === "TRANSFERENCIA") {
+        linhas.push(["Conta de origem", t.contaOrigemId]);
+        linhas.push(["Conta de destino", t.contaDestinoId]);
+        linhas.push(["Modalidade", t.modalidade === "PIX" ? "Pix" : t.modalidade]);
+    }
+    if (t.categoria && t.categoria !== "NAO_IDENTIFICADA") {
+        linhas.push(["Categoria", formatar.categorias[t.categoria] || t.categoria]);
+    }
+    if (t.riscoFraude) {
+        linhas.push(["Risco de fraude", formatar.risco[t.riscoFraude] || t.riscoFraude]);
+        linhas.push(["Probabilidade estimada", formatar.percentual(t.probabilidadeFraude)]);
+    }
+    linhas.push(["Data", formatar.dataRelativa(t.dataHora)]);
+    linhas.push(["Protocolo", t.id]);
+
+    const blocoMotivo = motivo ? `
+        <div class="detalhe__motivo detalhe__motivo--${status.classe}">
+            <strong>Motivo</strong>
+            <p>${escaparHtml(motivo)}</p>
+            <small>A análise considera critérios como ${CRITERIOS_ANALISE}.</small>
+        </div>` : "";
+
+    return `
+        <li class="detalhe">
+            <div class="detalhe__topo">
+                <span class="detalhe__titulo">${escaparHtml(info.titulo)}</span>
+                <span class="selo selo--${status.classe}">${status.texto}</span>
+            </div>
+            <span class="detalhe__valor">${formatar.moeda(t.valor)}</span>
+            <dl class="resultado__detalhes">
+                ${linhas.map(([rotulo, valor]) => `<div><dt>${rotulo}</dt><dd>${escaparHtml(String(valor))}</dd></div>`).join("")}
+            </dl>
+            ${blocoMotivo}
+        </li>`;
+}
+
+function renderizarMonitoramento() {
+    const statusFiltro = estado.filtroMonitoramento;
+    const painel = el("monitoramento-detalhes");
+    document.querySelector(".painel").classList.toggle("painel--detalhes", Boolean(statusFiltro));
+
+    document.querySelectorAll(".indicador[data-status]").forEach((botao) => {
+        const ativo = botao.dataset.status === statusFiltro;
+        botao.classList.toggle("indicador--ativo", ativo);
+        botao.setAttribute("aria-pressed", String(ativo));
+    });
+
+    if (!statusFiltro) {
+        painel.classList.add("escondido");
+        return;
+    }
+
+    const config = MONITORAMENTO[statusFiltro];
+    const transacoes = (estado.extrato || []).filter((t) => t.status === statusFiltro);
+
+    el("monitoramento-titulo").textContent = config.titulo;
+    el("monitoramento-lista").innerHTML = !estado.extrato
+        ? `<p class="lista-vazia">Não foi possível carregar as transações agora.</p>`
+        : transacoes.length
+            ? `<ul class="lista-detalhes">${transacoes.map(detalheTransacao).join("")}</ul>`
+            : `<p class="lista-vazia">${config.vazio}</p>`;
+
+    painel.classList.remove("escondido");
+}
+
+function alternarMonitoramento(statusFiltro) {
+    estado.filtroMonitoramento = estado.filtroMonitoramento === statusFiltro ? null : statusFiltro;
+    renderizarMonitoramento();
+}
+
 /* ---------- Eventos ---------- */
 
 el("form-acesso").addEventListener("submit", async (evento) => {
@@ -493,6 +618,12 @@ el("modal").addEventListener("click", (evento) => {
 document.addEventListener("keydown", (evento) => {
     if (evento.key === "Escape") fecharModal();
 });
+
+document.querySelectorAll(".indicador[data-status]").forEach((botao) => {
+    botao.addEventListener("click", () => alternarMonitoramento(botao.dataset.status));
+});
+
+el("monitoramento-fechar").addEventListener("click", () => alternarMonitoramento(estado.filtroMonitoramento));
 
 document.querySelectorAll("[data-operacao]").forEach((botao) => {
     botao.addEventListener("click", () => abrirOperacao(botao.dataset.operacao));
