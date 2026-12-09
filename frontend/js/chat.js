@@ -18,10 +18,22 @@ function idConversa() {
     return id;
 }
 
+function formatarResposta(texto) {
+    return escaparHtml(texto)
+        .replace(/[ \t]+$/gm, "")
+        .replace(/\n{3,}/g, "\n\n")
+        .replace(/^[-*] /gm, "• ")
+        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+}
+
 function adicionarMensagem(texto, autora) {
     const balao = document.createElement("div");
     balao.className = `mensagem mensagem--${autora}`;
-    balao.textContent = texto;
+    if (autora === "elas") {
+        balao.innerHTML = formatarResposta(texto);
+    } else {
+        balao.textContent = texto;
+    }
     chat.mensagens.appendChild(balao);
     chat.mensagens.scrollTop = chat.mensagens.scrollHeight;
     return balao;
