@@ -18,6 +18,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Component;
 
 import java.lang.reflect.Method;
 import java.math.BigDecimal;
@@ -33,6 +34,7 @@ import java.util.stream.IntStream;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
@@ -204,9 +206,15 @@ class FinancialToolsTest {
     }
 
     @Test
-    void asFerramentasSoFicamAtivasNoPerfilAiTest() {
-        Profile perfil = FinancialTools.class.getAnnotation(Profile.class);
+    void asFerramentasNaoDependemDePerfilEspecifico() {
+        assertNull(
+                FinancialTools.class.getAnnotation(Profile.class),
+                "FinancialTools não deve depender de um perfil específico."
+        );
 
-        assertTrue(perfil != null && Arrays.asList(perfil.value()).contains("ai-test"));
+        assertTrue(
+                FinancialTools.class.isAnnotationPresent(Component.class),
+                "FinancialTools deve ser registrado como componente Spring."
+        );
     }
 }

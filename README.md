@@ -236,12 +236,13 @@ O modelo é uma **árvore de decisão** (`DecisionTreeClassifier`, `max_depth=4`
 
 A **Elisa** é a assistente do Banco Elas. O nome une a identidade do projeto à referência ao **ELIZA**, programa pioneiro na simulação de conversas em linguagem natural.
 
-- **LLM:** `openai/gpt-oss-120b` via Groq, com temperatura 0,1 (respostas consistentes).
+- **LLM:** `openai/gpt-oss-120b` via Groq, com temperatura 0,1 (respostas mais consistentes).
 - **Memória:** janela de 20 mensagens por `conversationId`.
 - **System prompt:** atendimento bancário, segurança financeira e prevenção de fraudes.
 - **Ferramentas (somente leitura):** `consultarSaldo`, `consultarUltimaTransacao` e `listarSuspeitas`.
-- **Segurança (RN10):** a Elisa não possui ferramenta de escrita e recusa pedidos de transferência, saque ou depósito.
-- **Perfil `ai-test`:** habilita as ferramentas usando uma conta de demonstração (`AI_TEST_CONTA_ID`).
+- **Segurança (RN10):** a Elisa não possui ferramentas de escrita e recusa pedidos de execução ou autorização de transferências, saques e depósitos.
+- **Registro das ferramentas:** realizado automaticamente durante a inicialização da aplicação, sem necessidade de ativar um perfil específico.
+- **Conta de demonstração:** configurada pela variável de ambiente `AI_CONTA_ID`, com valor padrão igual a `1`.
 
 Detalhes em [`docs/ai.md`](docs/ai.md).
 
@@ -316,7 +317,7 @@ cp .env.example .env        # no PowerShell: Copy-Item .env.example .env
 | `DB_PASSWORD` | Senha do banco |
 | `GROQ_API_KEY` | Chave da API da Groq |
 | `ML_API_URL` | URL do serviço Python (ex.: `http://localhost:8000`) |
-| `AI_TEST_CONTA_ID` | Id da conta usada pelas ferramentas da Elisa |
+| `AI_CONTA_ID` | Id da conta usada pelas ferramentas da Elisa |
 
 > ⚠️ **O arquivo `.env` contém segredos e NUNCA deve ser enviado ao GitHub.** Ele já está no `.gitignore`. Use apenas o `.env.example` (sem valores) como referência.
 
@@ -341,11 +342,6 @@ cd backend
 ./mvnw spring-boot:run
 ```
 
-Para habilitar as ferramentas da assistente, acrescente o perfil `ai-test`:
-
-```bash
-./mvnw spring-boot:run -Dspring-boot.run.profiles=ai-test
-```
 
 > No PowerShell, coloque os parâmetros `-D` entre aspas: `"-Dspring-boot.run.profiles=ai-test"`.
 > Se a porta 8080 estiver ocupada, acrescente `"-Dspring-boot.run.arguments=--server.port=8081"`.
@@ -418,17 +414,22 @@ Use o Swagger (`/swagger-ui.html`) com o serviço Python no ar. Sem o serviço P
 
 ## Como testar a assistente virtual
 
-1. Cadastre um cliente, abra uma conta e faça um depósito e uma transferência (passos acima).
-2. No `backend/.env`, defina `AI_TEST_CONTA_ID` com o id da conta criada.
-3. Suba a API com o perfil `ai-test` (veja [Como executar](#como-executar)).
+1. Cadastre um cliente fictício, abra uma conta e faça um depósito e uma transferência (passos acima).
+2. No `backend/.env`, defina `AI_CONTA_ID` com o ID da conta fictícia criada. Caso a variável não seja informada, será utilizado o valor padrão `1`.
+3. Suba a API normalmente, sem necessidade de ativar um perfil específico (veja [Como executar](#como-executar)).
 4. No Swagger, abra **Assistente virtual → `POST /api/chat`** e envie:
 
 ```json
 {
-  "conversationId": "teste-1",
-  "message": "Qual é o meu saldo?"
+  "conversationId": "teste-001",
+  "message": "Qual é o saldo da minha conta?"
 }
 ```
+
+**Observação:** as ferramentas financeiras são registradas automaticamente durante a inicialização da aplicação.
+
+**Limitação de segurança:** nesta versão, a assistente utiliza uma conta fictícia fixa, sem autenticação ou verificação de titularidade. Todos os usuários consultam a mesma conta de demonstração. As ferramentas são exclusivamente de leitura e não permitem executar ou autorizar movimentações financeiras, conforme a RN10. Não utilize contas com dados bancários reais.
+
 
 **Sugestões de perguntas:**
 
