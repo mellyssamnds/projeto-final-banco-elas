@@ -1,0 +1,53 @@
+const API_URL = "http://localhost:8080";
+
+class ErroApi extends Error {
+    constructor(mensagem, status, detalhes = []) {
+        super(mensagem);
+        this.status = status;
+        this.detalhes = detalhes;
+    }
+}
+
+async function requisitar(caminho, opcoes = {}) {
+    let resposta;
+
+    try {
+        resposta = await fetch(API_URL + caminho, {
+            headers: { "Content-Type": "application/json" },
+            ...opcoes
+        });
+    } catch {
+        throw new ErroApi("Não foi possível conectar ao servidor. Verifique se a API está em execução.", 0);
+    }
+
+    const texto = await resposta.text();
+    const corpo = texto ? JSON.parse(texto) : null;
+
+    if (!resposta.ok) {
+        const semServico = resposta.status === 404 || resposta.status === 405;
+        const mensagem = corpo?.mensagem || (semServico
+            ? "Este serviço ainda não está disponível."
+            : "Não foi possível concluir a operação.");
+        throw new ErroApi(mensagem, resposta.status, corpo?.detalhes || []);
+    }
+
+    return corpo;
+}
+
+function enviar(caminho, dados) {
+    return requisitar(caminho, { method: "POST", body: JSON.stringify(dados) });
+}
+
+const api = {
+    criarCliente: (dados) => enviar("/clientes", dados),
+    buscarCliente: (id) => requisitar(`/clientes/${id}`),
+
+    criarConta: (dados) => enviar("/contas", dados),
+    buscarConta: (id) => requisitar(`/contas/${id}`),
+
+    realizarTransacao: (dados) => enviar("/transacoes", dados),
+    listarExtrato: (contaId) => requisitar(`/contas/${contaId}/transacoes`),
+    buscarResumo: (contaId) => requisitar(`/contas/${contaId}/resumo`),
+
+    conversar: (dados) => enviar("/api/chat", dados)
+};
