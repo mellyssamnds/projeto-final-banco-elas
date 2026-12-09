@@ -10,3 +10,4 @@
 - Registro automático das ferramentas, sem dependência de perfis Spring.
 - Configuração da conta de demonstração por `AI_CONTA_ID`, com valor padrão igual a `1`.
 - Limitação: as ferramentas utilizam uma conta fictícia fixa, compartilhada entre os usuários da assistente, sem autenticação ou verificação de titularidade. Uso exclusivo para demonstração acadêmica.
+- Prevenção de alucinações: o system prompt restringe as respostas financeiras aos dados retornados pelas ferramentas, proibindo a geração de hipóteses ou justificativas não fornecidas pelo sistema de detecção de fraudes.
