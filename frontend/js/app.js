@@ -61,6 +61,13 @@ async function entrar(contaId) {
     await carregarMovimentacoes();
 }
 
+async function entrarPorNumero(numeroConta) {
+
+    const conta = await api.buscarContaPorNumero(numeroConta);
+
+    await entrar(conta.id);
+}
+
 function sair() {
     estado.conta = null;
     estado.cliente = null;
@@ -90,7 +97,10 @@ function renderizarCabecalho() {
         ? `Limite do cheque especial: ${formatar.moeda(limite)} · Disponível para uso: ${formatar.moeda(saldo + limite)}`
         : "Disponível para uso: " + formatar.moeda(saldo);
 
-    const partes = [formatar.tipoConta(conta.tipo), `Nº ${conta.numeroConta}`, `Identificação ${conta.id}`];
+    const partes = [
+        formatar.tipoConta(conta.tipo),
+        `Nº ${conta.numeroConta}`
+    ];
     if (conta.status === "BLOQUEADA") partes.push("Conta bloqueada");
     el("saldo-conta").innerHTML = partes.map((p) => `<span>${escaparHtml(p)}</span>`).join(" · ");
 
@@ -287,18 +297,34 @@ function contaCriada(conta) {
     abrirModal("Conta aberta", `
         <div class="resultado resultado--aprovada">
             <span class="resultado__icone" aria-hidden="true">✓</span>
+
             <h3>Bem-vinda ao Banco Elas!</h3>
-            <p>Guarde a identificação da sua conta: é com ela que você acessa o painel.</p>
+
+            <p>Guarde o número da sua conta: é com ele que você acessa o painel.</p>
+
             <dl class="resultado__detalhes">
-                <div><dt>Identificação</dt><dd>${conta.id}</dd></div>
-                <div><dt>Número da conta</dt><dd>${escaparHtml(conta.numeroConta)}</dd></div>
-                <div><dt>Tipo</dt><dd>${formatar.tipoConta(conta.tipo)}</dd></div>
+                <div>
+                    <dt>Número da conta</dt>
+                    <dd>${escaparHtml(conta.numeroConta)}</dd>
+                </div>
+
+                <div>
+                    <dt>Tipo</dt>
+                    <dd>${formatar.tipoConta(conta.tipo)}</dd>
+                </div>
             </dl>
-            <button class="botao botao--primario botao--largo" type="button" id="botao-acessar-nova">Acessar minha conta</button>
+
+            <button
+                class="botao botao--primario botao--largo"
+                type="button"
+                id="botao-acessar-nova">
+                Acessar minha conta
+            </button>
         </div>`);
 
     el("botao-acessar-nova").addEventListener("click", async () => {
         fecharModal();
+
         try {
             await entrar(conta.id);
         } catch (erro) {
@@ -306,7 +332,6 @@ function contaCriada(conta) {
         }
     });
 }
-
 /* ---------- Operações ---------- */
 
 const TITULOS_OPERACAO = {
@@ -593,15 +618,25 @@ function alternarMonitoramento(statusFiltro) {
 /* ---------- Eventos ---------- */
 
 el("form-acesso").addEventListener("submit", async (evento) => {
+
     evento.preventDefault();
-    const contaId = el("acesso-conta").value;
-    if (!contaId) {
-        avisar("Informe a identificação da sua conta.");
+
+    const numeroConta = el("acesso-conta").value.trim();
+
+    if (!/^[0-9]{8}$/.test(numeroConta)) {
+        avisar("Informe um número de conta válido, com 8 dígitos.");
         return;
     }
+
     try {
-        await comBotaoCarregando(evento.submitter || evento.target.querySelector("button[type=submit]"),
-            "Entrando...", () => entrar(contaId));
+
+        await comBotaoCarregando(
+            evento.submitter ||
+            evento.target.querySelector("button[type=submit]"),
+            "Entrando...",
+            () => entrarPorNumero(numeroConta)
+        );
+
     } catch (erro) {
         avisarErro(erro);
     }

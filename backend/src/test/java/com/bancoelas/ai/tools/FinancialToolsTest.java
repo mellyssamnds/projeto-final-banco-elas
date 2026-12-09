@@ -3,43 +3,42 @@ package com.bancoelas.ai.tools;
 import com.bancoelas.ai.dto.TransacaoToolDTO;
 import com.bancoelas.dto.ConsultaTransacaoResponse;
 import com.bancoelas.exception.NaoEncontradoException;
-import com.bancoelas.model.CategoriaTransacao;
-import com.bancoelas.model.Modalidade;
-import com.bancoelas.model.RiscoFraude;
-import com.bancoelas.model.StatusTransacao;
-import com.bancoelas.model.TipoTransacao;
-import com.bancoelas.service.ConsultaTransacaoService;
-import com.bancoelas.service.ContaService;
 
-import org.junit.jupiter.api.BeforeEach;
+import com.bancoelas.model.StatusTransacao;
+import com.bancoelas.model.RiscoFraude;
+import com.bancoelas.model.TipoTransacao;
+import com.bancoelas.model.Modalidade;
+import com.bancoelas.model.CategoriaTransacao;
+
+import com.bancoelas.service.ContaService;
+import com.bancoelas.service.ConsultaTransacaoService;
+
+import org.springframework.ai.tool.annotation.Tool;
+
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
+
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.ai.tool.annotation.Tool;
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Component;
 
 import java.lang.reflect.Method;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
-// Ferramentas da Elisa: somente leitura (RN10) e sempre sobre a conta de demonstração.
+// Ferramentas da Elisa: somente leitura (RN10) e sempre sobre a conta associada à requisição.
 @ExtendWith(MockitoExtension.class)
 class FinancialToolsTest {
 
@@ -90,10 +89,18 @@ class FinancialToolsTest {
 
     @Test
     void consultarUltimaTransacao_deveRetornarSomenteOsCamposDoToolDto() {
-        when(consultaService.buscarUltima(CONTA_TESTE))
-                .thenReturn(transacao(13L, StatusTransacao.SUSPEITA, RiscoFraude.ALTO));
 
-        TransacaoToolDTO dto = assertInstanceOf(TransacaoToolDTO.class, tools.consultarUltimaTransacao());
+        when(consultaService.buscarUltima(CONTA_TESTE))
+                .thenReturn(transacao(
+                        13L,
+                        StatusTransacao.SUSPEITA,
+                        RiscoFraude.ALTO
+                ));
+
+        TransacaoToolDTO dto = assertInstanceOf(
+                TransacaoToolDTO.class,
+                tools.consultarUltimaTransacao()
+        );
 
         assertEquals(TipoTransacao.TRANSFERENCIA, dto.tipo());
         assertEquals(new BigDecimal("50.25"), dto.valor());
@@ -110,8 +117,6 @@ class FinancialToolsTest {
 
         assertEquals("Conta ou transação não encontrada.", resultado.get("erro"));
     }
-
-    // ---------- listarSuspeitas ----------
 
     @Test
     void listarSuspeitas_deveFiltrarSomenteSuspeitaEEmAnalise() {
@@ -131,6 +136,7 @@ class FinancialToolsTest {
                 .collect(Collectors.toSet());
         assertEquals(Set.of(StatusTransacao.SUSPEITA, StatusTransacao.EM_ANALISE), status);
     }
+
 
     @Test
     void listarSuspeitas_deveLimitarADezTransacoes() {
@@ -206,15 +212,32 @@ class FinancialToolsTest {
     }
 
     @Test
-    void asFerramentasNaoDependemDePerfilEspecifico() {
-        assertNull(
-                FinancialTools.class.getAnnotation(Profile.class),
-                "FinancialTools não deve depender de um perfil específico."
+    void ferramentasDevemConsultarAContaAssociada() {
+
+        FinancialTools ferramentasConta1 = new FinancialTools(
+                contaService,
+                consultaService,
+                1L
         );
 
-        assertTrue(
-                FinancialTools.class.isAnnotationPresent(Component.class),
-                "FinancialTools deve ser registrado como componente Spring."
+        FinancialTools ferramentasConta2 = new FinancialTools(
+                contaService,
+                consultaService,
+                2L
         );
+
+        when(contaService.consultarSaldo(1L))
+                .thenReturn(new BigDecimal("966.00"));
+
+        when(contaService.consultarSaldo(2L))
+                .thenReturn(new BigDecimal("1500.00"));
+
+        Map<?, ?> saldo1 = assertInstanceOf(Map.class, ferramentasConta1.consultarSaldo());
+        Map<?, ?> saldo2 = assertInstanceOf(Map.class, ferramentasConta2.consultarSaldo());
+        assertEquals(new BigDecimal("966.00"), saldo1.get("saldo"));
+        assertEquals(new BigDecimal("1500.00"), saldo2.get("saldo"));
+
+        verify(contaService).consultarSaldo(1L);
+        verify(contaService).consultarSaldo(2L);
     }
 }

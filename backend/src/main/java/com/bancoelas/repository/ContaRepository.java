@@ -15,6 +15,8 @@ public interface ContaRepository extends JpaRepository<Conta, Long> {
     // RN02: verifica se o número da conta já existe
     boolean existsByNumeroConta(String numeroConta);
 
+    Optional<Conta> findByNumeroConta(String numeroConta);
+
     // Bloqueio pessimista para movimentações financeiras
     // Protege o registro contra alterações concorrentes enquanto a transação estiver aberta
     @Lock(LockModeType.PESSIMISTIC_WRITE)

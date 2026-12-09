@@ -46,6 +46,10 @@ const api = {
 
     criarConta: (dados) => enviar("/contas", dados),
     buscarConta: (id) => requisitar(`/contas/${id}`),
+    buscarContaPorNumero: (numeroConta) =>
+        requisitar(
+            `/contas/numero/${encodeURIComponent(numeroConta)}`
+        ),
 
     realizarTransacao: (dados) => enviar("/transacoes", dados),
     listarExtrato: (contaId) => requisitar(`/contas/${contaId}/transacoes`),

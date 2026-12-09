@@ -74,7 +74,19 @@ async function enviarMensagem(texto) {
     chat.entrada.disabled = true;
 
     try {
-        const resposta = await api.conversar({ conversationId: idConversa(), message: mensagem });
+        const contaId = Number(
+            localStorage.getItem("bancoElas.contaId")
+        );
+
+        if (!Number.isSafeInteger(contaId) || contaId <= 0) {
+            throw new Error("Nenhuma conta selecionada.");
+        }
+
+        const resposta = await api.conversar({
+            conversationId: idConversa(),
+            contaId: contaId,
+            message: mensagem
+        });
         digitando.remove();
         adicionarMensagem(resposta.response, "elas");
     } catch (erro) {

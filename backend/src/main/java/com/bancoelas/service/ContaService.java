@@ -150,4 +150,16 @@ public class ContaService {
 
         return conta.getSaldo();
     }
+
+    @Transactional(readOnly = true)
+    public ContaResponse buscarPorNumeroConta(String numeroConta) {
+
+        Conta conta = contaRepository
+                .findByNumeroConta(numeroConta)
+                .orElseThrow(() -> new NaoEncontradoException(
+                        "Conta não encontrada."
+                ));
+
+        return ContaResponse.de(conta);
+    }
 }
