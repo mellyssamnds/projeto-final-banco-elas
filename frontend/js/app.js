@@ -348,10 +348,20 @@ function abrirOperacao(tipo) {
         .join("");
 
     const campoDestino = tipo === "TRANSFERENCIA" ? `
-        <label class="campo">
-            <span>Identificação da conta de destino</span>
-            <input type="number" name="destino" min="1" required>
-        </label>` : "";
+    <label class="campo">
+        <span>Número da conta de destino</span>
+        <input
+            type="text"
+            name="destino"
+            inputmode="numeric"
+            placeholder="Ex.: 99000002"
+            minlength="8"
+            maxlength="8"
+            pattern="[0-9]{8}"
+            autocomplete="off"
+            required
+        >
+    </label>` : "";
 
     const campoModalidade = tipo === "TRANSFERENCIA" ? `
         <div class="campo">
@@ -405,36 +415,80 @@ function abrirOperacao(tipo) {
 
     form.addEventListener("submit", async (evento) => {
         evento.preventDefault();
-        const dados = montarTransacao(tipo, form);
 
         const botao = form.querySelector("button[type=submit]");
-        const textoCarregando = tipo === "TRANSFERENCIA" ? "Analisando risco..." : "Processando...";
+
+        const textoCarregando = tipo === "TRANSFERENCIA"
+            ? "Analisando risco..."
+            : "Processando...";
+
         try {
-            const transacao = await comBotaoCarregando(botao, textoCarregando, () => api.realizarTransacao(dados));
+            const transacao = await comBotaoCarregando(
+                botao,
+                textoCarregando,
+                async () => {
+                    const dados = await montarTransacao(tipo, form);
+
+                    return api.realizarTransacao(dados);
+                }
+            );
+
             mostrarResultado(transacao);
+
             await recarregarConta();
             await carregarMovimentacoes();
+
         } catch (erro) {
             avisarErro(erro);
         }
     });
 }
 
-function montarTransacao(tipo, form) {
+async function montarTransacao(tipo, form) {
     const minhaConta = estado.conta.id;
     const valor = formatar.valorDigitado(form.valor.value);
     const categoria = form.categoria?.value || null;
 
     if (tipo === "DEPOSITO") {
-        return { tipo, contaDestinoId: minhaConta, valor, modalidade: "NAO_SE_APLICA", categoria: "DEPOSITO" };
+        return {
+            tipo,
+            contaDestinoId: minhaConta,
+            valor,
+            modalidade: "NAO_SE_APLICA",
+            categoria: "DEPOSITO"
+        };
     }
+
     if (tipo === "SAQUE") {
-        return { tipo, contaOrigemId: minhaConta, valor, modalidade: "NAO_SE_APLICA", categoria };
+        return {
+            tipo,
+            contaOrigemId: minhaConta,
+            valor,
+            modalidade: "NAO_SE_APLICA",
+            categoria
+        };
     }
+
+    const numeroDestino = form.destino.value.trim();
+
+    if (!/^[0-9]{8}$/.test(numeroDestino)) {
+        throw new Error(
+            "Informe um número de conta válido, com 8 dígitos."
+        );
+    }
+
+    const contaDestino = await api.buscarContaPorNumero(numeroDestino);
+
+    if (contaDestino.id === minhaConta) {
+        throw new Error(
+            "Não é possível transferir para a própria conta."
+        );
+    }
+
     return {
         tipo,
         contaOrigemId: minhaConta,
-        contaDestinoId: form.destino.value ? Number(form.destino.value) : null,
+        contaDestinoId: contaDestino.id,
         valor,
         modalidade: form.modalidade.value,
         categoria
