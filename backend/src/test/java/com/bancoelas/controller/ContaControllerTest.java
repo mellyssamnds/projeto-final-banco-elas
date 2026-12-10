@@ -183,4 +183,31 @@ class ContaControllerTest {
 
         verifyNoInteractions(contaService);
     }
+
+    // ---------- GET /contas/numero/{numeroConta} ----------
+
+    @Test
+    void buscarPorNumeroConta_existente_deveRetornar200() throws Exception {
+        when(contaService.buscarPorNumeroConta("91708396"))
+                .thenReturn(contaResposta(TipoConta.CORRENTE, new BigDecimal("500.00")));
+
+        mockMvc.perform(get("/contas/numero/91708396"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(5))
+                .andExpect(jsonPath("$.numeroConta").value("91708396"))
+                .andExpect(jsonPath("$.tipo").value("CORRENTE"));
+
+        verify(contaService).buscarPorNumeroConta("91708396");
+    }
+
+    @Test
+    void buscarPorNumeroConta_inexistente_deveRetornar404() throws Exception {
+        when(contaService.buscarPorNumeroConta("00000000"))
+                .thenThrow(new NaoEncontradoException("Conta não encontrada."));
+
+        mockMvc.perform(get("/contas/numero/00000000"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.mensagem").value("Conta não encontrada."));
+    }
 }
