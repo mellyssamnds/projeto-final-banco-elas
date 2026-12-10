@@ -1,12 +1,12 @@
 package com.bancoelas.ai.config;
 
 import com.bancoelas.ai.prompt.ElasSystemPrompt;
-import com.bancoelas.ai.tools.FinancialTools;
 
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.memory.MessageWindowChatMemory;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -23,8 +23,7 @@ public class ChatConfig {
     @Bean
     public ChatClient chatClient(
             ChatClient.Builder builder,
-            ChatMemory chatMemory,
-            FinancialTools financialTools
+            ChatMemory chatMemory
     ) {
         return builder
                 .defaultSystem(ElasSystemPrompt.PROMPT)
@@ -33,7 +32,6 @@ public class ChatConfig {
                                 .builder(chatMemory)
                                 .build()
                 )
-                .defaultTools(financialTools)
                 .build();
     }
 }

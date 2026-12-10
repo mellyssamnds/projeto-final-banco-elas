@@ -61,6 +61,13 @@ async function entrar(contaId) {
     await carregarMovimentacoes();
 }
 
+async function entrarPorNumero(numeroConta) {
+
+    const conta = await api.buscarContaPorNumero(numeroConta);
+
+    await entrar(conta.id);
+}
+
 function sair() {
     estado.conta = null;
     estado.cliente = null;
@@ -90,7 +97,10 @@ function renderizarCabecalho() {
         ? `Limite do cheque especial: ${formatar.moeda(limite)} · Disponível para uso: ${formatar.moeda(saldo + limite)}`
         : "Disponível para uso: " + formatar.moeda(saldo);
 
-    const partes = [formatar.tipoConta(conta.tipo), `Nº ${conta.numeroConta}`, `Identificação ${conta.id}`];
+    const partes = [
+        formatar.tipoConta(conta.tipo),
+        `Nº ${conta.numeroConta}`
+    ];
     if (conta.status === "BLOQUEADA") partes.push("Conta bloqueada");
     el("saldo-conta").innerHTML = partes.map((p) => `<span>${escaparHtml(p)}</span>`).join(" · ");
 
@@ -144,17 +154,41 @@ function descreverMovimentacao(t) {
     const minhaConta = estado.conta.id;
 
     if (t.tipo === "DEPOSITO") {
-        return { titulo: "Depósito recebido", entrada: true, simbolo: "+" };
+        return {
+            titulo: "Depósito recebido",
+            entrada: true,
+            simbolo: "+"
+        };
     }
+
     if (t.tipo === "SAQUE") {
-        return { titulo: "Saque", entrada: false, simbolo: "−" };
+        return {
+            titulo: "Saque",
+            entrada: false,
+            simbolo: "−"
+        };
     }
 
     const enviada = t.contaOrigemId === minhaConta;
-    const modalidade = t.modalidade && t.modalidade !== "NAO_SE_APLICA" ? ` · ${t.modalidade}` : "";
+
+    const modalidade =
+        t.modalidade && t.modalidade !== "NAO_SE_APLICA"
+            ? ` · ${t.modalidade}`
+            : "";
+
     return enviada
-        ? { titulo: `Transferência enviada${modalidade}`, subtitulo: `Para a conta ${t.contaDestinoId}`, entrada: false, simbolo: "↗" }
-        : { titulo: `Transferência recebida${modalidade}`, subtitulo: `Da conta ${t.contaOrigemId}`, entrada: true, simbolo: "↙" };
+        ? {
+            titulo: `Transferência enviada${modalidade}`,
+            subtitulo: `Para a conta ${t.contaDestinoNumero ?? "Não disponível"}`,
+            entrada: false,
+            simbolo: "↗"
+        }
+        : {
+            titulo: `Transferência recebida${modalidade}`,
+            subtitulo: `Da conta ${t.contaOrigemNumero ?? "Não disponível"}`,
+            entrada: true,
+            simbolo: "↙"
+        };
 }
 
 function itemMovimentacao(t) {
@@ -287,18 +321,34 @@ function contaCriada(conta) {
     abrirModal("Conta aberta", `
         <div class="resultado resultado--aprovada">
             <span class="resultado__icone" aria-hidden="true">✓</span>
+
             <h3>Bem-vinda ao Banco Elas!</h3>
-            <p>Guarde a identificação da sua conta: é com ela que você acessa o painel.</p>
+
+            <p>Guarde o número da sua conta: é com ele que você acessa o painel.</p>
+
             <dl class="resultado__detalhes">
-                <div><dt>Identificação</dt><dd>${conta.id}</dd></div>
-                <div><dt>Número da conta</dt><dd>${escaparHtml(conta.numeroConta)}</dd></div>
-                <div><dt>Tipo</dt><dd>${formatar.tipoConta(conta.tipo)}</dd></div>
+                <div>
+                    <dt>Número da conta</dt>
+                    <dd>${escaparHtml(conta.numeroConta)}</dd>
+                </div>
+
+                <div>
+                    <dt>Tipo</dt>
+                    <dd>${formatar.tipoConta(conta.tipo)}</dd>
+                </div>
             </dl>
-            <button class="botao botao--primario botao--largo" type="button" id="botao-acessar-nova">Acessar minha conta</button>
+
+            <button
+                class="botao botao--primario botao--largo"
+                type="button"
+                id="botao-acessar-nova">
+                Acessar minha conta
+            </button>
         </div>`);
 
     el("botao-acessar-nova").addEventListener("click", async () => {
         fecharModal();
+
         try {
             await entrar(conta.id);
         } catch (erro) {
@@ -306,7 +356,6 @@ function contaCriada(conta) {
         }
     });
 }
-
 /* ---------- Operações ---------- */
 
 const TITULOS_OPERACAO = {
@@ -323,10 +372,20 @@ function abrirOperacao(tipo) {
         .join("");
 
     const campoDestino = tipo === "TRANSFERENCIA" ? `
-        <label class="campo">
-            <span>Identificação da conta de destino</span>
-            <input type="number" name="destino" min="1" required>
-        </label>` : "";
+    <label class="campo">
+        <span>Número da conta de destino</span>
+        <input
+            type="text"
+            name="destino"
+            inputmode="numeric"
+            placeholder="Ex.: 99000002"
+            minlength="8"
+            maxlength="8"
+            pattern="[0-9]{8}"
+            autocomplete="off"
+            required
+        >
+    </label>` : "";
 
     const campoModalidade = tipo === "TRANSFERENCIA" ? `
         <div class="campo">
@@ -380,36 +439,84 @@ function abrirOperacao(tipo) {
 
     form.addEventListener("submit", async (evento) => {
         evento.preventDefault();
-        const dados = montarTransacao(tipo, form);
 
         const botao = form.querySelector("button[type=submit]");
-        const textoCarregando = tipo === "TRANSFERENCIA" ? "Analisando risco..." : "Processando...";
+
+        const textoCarregando = tipo === "TRANSFERENCIA"
+            ? "Analisando risco..."
+            : "Processando...";
+
+        const numeroDestino = tipo === "TRANSFERENCIA"
+            ? form.destino.value.trim()
+            : null;
+
         try {
-            const transacao = await comBotaoCarregando(botao, textoCarregando, () => api.realizarTransacao(dados));
-            mostrarResultado(transacao);
+            const transacao = await comBotaoCarregando(
+                botao,
+                textoCarregando,
+                async () => {
+                    const dados = await montarTransacao(tipo, form);
+
+                    return api.realizarTransacao(dados);
+                }
+            );
+
+            mostrarResultado(transacao, numeroDestino);
+
             await recarregarConta();
             await carregarMovimentacoes();
+
         } catch (erro) {
             avisarErro(erro);
         }
     });
 }
 
-function montarTransacao(tipo, form) {
+async function montarTransacao(tipo, form) {
     const minhaConta = estado.conta.id;
     const valor = formatar.valorDigitado(form.valor.value);
     const categoria = form.categoria?.value || null;
 
     if (tipo === "DEPOSITO") {
-        return { tipo, contaDestinoId: minhaConta, valor, modalidade: "NAO_SE_APLICA", categoria: "DEPOSITO" };
+        return {
+            tipo,
+            contaDestinoId: minhaConta,
+            valor,
+            modalidade: "NAO_SE_APLICA",
+            categoria: "DEPOSITO"
+        };
     }
+
     if (tipo === "SAQUE") {
-        return { tipo, contaOrigemId: minhaConta, valor, modalidade: "NAO_SE_APLICA", categoria };
+        return {
+            tipo,
+            contaOrigemId: minhaConta,
+            valor,
+            modalidade: "NAO_SE_APLICA",
+            categoria
+        };
     }
+
+    const numeroDestino = form.destino.value.trim();
+
+    if (!/^[0-9]{8}$/.test(numeroDestino)) {
+        throw new Error(
+            "Informe um número de conta válido, com 8 dígitos."
+        );
+    }
+
+    const contaDestino = await api.buscarContaPorNumero(numeroDestino);
+
+    if (contaDestino.id === minhaConta) {
+        throw new Error(
+            "Não é possível transferir para a própria conta."
+        );
+    }
+
     return {
         tipo,
         contaOrigemId: minhaConta,
-        contaDestinoId: form.destino.value ? Number(form.destino.value) : null,
+        contaDestinoId: contaDestino.id,
         valor,
         modalidade: form.modalidade.value,
         categoria
@@ -443,14 +550,21 @@ const RESULTADOS = {
     }
 };
 
-function mostrarResultado(t) {
+function mostrarResultado(t, numeroDestino = null) {
     const r = RESULTADOS[t.status] || RESULTADOS.PENDENTE;
     const titulo = r.titulo[t.tipo] || r.titulo.TRANSFERENCIA;
 
     const linhas = [];
     if (t.tipo === "TRANSFERENCIA") {
-        linhas.push(["Conta de destino", t.contaDestinoId]);
-        linhas.push(["Modalidade", t.modalidade === "PIX" ? "Pix" : t.modalidade]);
+        linhas.push([
+            "Número da conta de destino",
+            numeroDestino || "Não disponível"
+        ]);
+
+        linhas.push([
+            "Modalidade",
+            t.modalidade === "PIX" ? "Pix" : t.modalidade
+        ]);
     }
     if (t.categoria && t.categoria !== "NAO_IDENTIFICADA") {
         linhas.push(["Categoria", formatar.categorias[t.categoria] || t.categoria]);
@@ -521,9 +635,21 @@ function detalheTransacao(t) {
 
     const linhas = [];
     if (t.tipo === "TRANSFERENCIA") {
-        linhas.push(["Conta de origem", t.contaOrigemId]);
-        linhas.push(["Conta de destino", t.contaDestinoId]);
-        linhas.push(["Modalidade", t.modalidade === "PIX" ? "Pix" : t.modalidade]);
+
+        linhas.push([
+            "Número da conta de origem",
+            t.contaOrigemNumero ?? "Não disponível"
+        ]);
+
+        linhas.push([
+            "Número da conta de destino",
+            t.contaDestinoNumero ?? "Não disponível"
+        ]);
+
+        linhas.push([
+            "Modalidade",
+            t.modalidade === "PIX" ? "Pix" : t.modalidade
+        ]);
     }
     if (t.categoria && t.categoria !== "NAO_IDENTIFICADA") {
         linhas.push(["Categoria", formatar.categorias[t.categoria] || t.categoria]);
@@ -593,15 +719,25 @@ function alternarMonitoramento(statusFiltro) {
 /* ---------- Eventos ---------- */
 
 el("form-acesso").addEventListener("submit", async (evento) => {
+
     evento.preventDefault();
-    const contaId = el("acesso-conta").value;
-    if (!contaId) {
-        avisar("Informe a identificação da sua conta.");
+
+    const numeroConta = el("acesso-conta").value.trim();
+
+    if (!/^[0-9]{8}$/.test(numeroConta)) {
+        avisar("Informe um número de conta válido, com 8 dígitos.");
         return;
     }
+
     try {
-        await comBotaoCarregando(evento.submitter || evento.target.querySelector("button[type=submit]"),
-            "Entrando...", () => entrar(contaId));
+
+        await comBotaoCarregando(
+            evento.submitter ||
+            evento.target.querySelector("button[type=submit]"),
+            "Entrando...",
+            () => entrarPorNumero(numeroConta)
+        );
+
     } catch (erro) {
         avisarErro(erro);
     }

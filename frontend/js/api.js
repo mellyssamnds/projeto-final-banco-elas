@@ -1,4 +1,8 @@
-const API_URL = ["localhost", "127.0.0.1"].includes(location.hostname)
+const API_URL = [
+    "localhost",
+    "127.0.0.1",
+    "0.0.0.0"
+].includes(location.hostname)
     ? "http://localhost:8080"
     : "https://banco-elas-api.onrender.com";
 
@@ -14,9 +18,15 @@ async function requisitar(caminho, opcoes = {}) {
     let resposta;
 
     try {
+        const headers = new Headers(opcoes.headers || {});
+
+        if (opcoes.body != null && !headers.has("Content-Type")) {
+            headers.set("Content-Type", "application/json");
+        }
+
         resposta = await fetch(API_URL + caminho, {
-            headers: { "Content-Type": "application/json" },
-            ...opcoes
+            ...opcoes,
+            headers
         });
     } catch {
         throw new ErroApi("Não foi possível conectar ao servidor. Verifique se a API está em execução.", 0);
@@ -46,6 +56,10 @@ const api = {
 
     criarConta: (dados) => enviar("/contas", dados),
     buscarConta: (id) => requisitar(`/contas/${id}`),
+    buscarContaPorNumero: (numeroConta) =>
+        requisitar(
+            `/contas/numero/${encodeURIComponent(numeroConta)}`
+        ),
 
     realizarTransacao: (dados) => enviar("/transacoes", dados),
     listarExtrato: (contaId) => requisitar(`/contas/${contaId}/transacoes`),

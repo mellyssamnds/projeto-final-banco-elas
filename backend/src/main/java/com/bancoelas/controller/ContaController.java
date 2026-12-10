@@ -48,4 +48,13 @@ public class ContaController {
 
         return contaService.buscarPorId(id);
     }
+
+    @GetMapping("/numero/{numeroConta}")
+    public ResponseEntity<ContaResponse> buscarPorNumeroConta(
+            @PathVariable String numeroConta
+    ) {
+        return ResponseEntity.ok(
+                contaService.buscarPorNumeroConta(numeroConta)
+        );
+    }
 }

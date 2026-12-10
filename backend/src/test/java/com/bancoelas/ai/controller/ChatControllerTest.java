@@ -34,6 +34,8 @@ class ChatControllerTest {
 
     private MockMvc mockMvc;
 
+    private static final Long CONTA_TESTE = 7L;
+
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders
@@ -49,7 +51,7 @@ class ChatControllerTest {
 
         mockMvc.perform(post("/api/chat")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"conversationId\": \"teste-1\", \"message\": \"Qual é o meu saldo?\"}"))
+                        .content("{\"contaId\": 7, \"conversationId\": \"teste-1\", \"message\": \"Qual é o meu saldo?\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversationId").value("teste-1"))
                 .andExpect(jsonPath("$.response").value("Seu saldo atual é R$ 350,00."));
@@ -62,13 +64,14 @@ class ChatControllerTest {
 
         mockMvc.perform(post("/api/chat")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"conversationId\": \"teste-1\", \"message\": \"Olá\"}"))
+                        .content("{\"contaId\": 7, \"conversationId\": \"teste-1\", \"message\": \"Olá\"}"))
                 .andExpect(status().isOk());
 
         ArgumentCaptor<ChatRequestDTO> captor = ArgumentCaptor.forClass(ChatRequestDTO.class);
         verify(chatService).chat(captor.capture());
         assertEquals("teste-1", captor.getValue().conversationId());
         assertEquals("Olá", captor.getValue().message());
+        assertEquals(CONTA_TESTE, captor.getValue().contaId());
     }
 
     @Test
@@ -78,7 +81,7 @@ class ChatControllerTest {
 
         mockMvc.perform(post("/api/chat")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"message\": \"Olá\"}"))
+                        .content("{\"contaId\": 7, \"message\": \"Olá\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversationId").value("id-gerado"));
 
@@ -91,7 +94,7 @@ class ChatControllerTest {
     void chat_semMensagem_deveRetornar400() throws Exception {
         mockMvc.perform(post("/api/chat")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"conversationId\": \"teste-1\"}"))
+                        .content("{\"contaId\": 7, \"conversationId\": \"teste-1\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.mensagem").value("Dados inválidos."));
 
@@ -102,7 +105,7 @@ class ChatControllerTest {
     void chat_mensagemEmBranco_deveRetornar400() throws Exception {
         mockMvc.perform(post("/api/chat")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"message\": \"   \"}"))
+                        .content("{\"contaId\": 7, \"message\": \"   \"}"))
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(chatService);
@@ -114,7 +117,7 @@ class ChatControllerTest {
 
         mockMvc.perform(post("/api/chat")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"message\": \"" + longa + "\"}"))
+                        .content("{\"contaId\": 7, \"message\": \"" + longa + "\"}"))
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(chatService);
@@ -128,7 +131,7 @@ class ChatControllerTest {
 
         mockMvc.perform(post("/api/chat")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"message\": \"" + limite + "\"}"))
+                        .content("{\"contaId\": 7, \"message\": \"" + limite + "\"}"))
                 .andExpect(status().isOk());
     }
 
@@ -138,7 +141,7 @@ class ChatControllerTest {
 
         mockMvc.perform(post("/api/chat")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"conversationId\": \"" + idLongo + "\", \"message\": \"Olá\"}"))
+                        .content("{\"contaId\": 7, \"conversationId\": \"" + idLongo + "\", \"message\": \"Olá\"}"))
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(chatService);
@@ -159,6 +162,30 @@ class ChatControllerTest {
         mockMvc.perform(get("/api/chat"))
                 .andExpect(status().isMethodNotAllowed());
 
+        verifyNoInteractions(chatService);
+    }
+    @Test
+    void chat_semContaId_deveRetornar400() throws Exception {
+        mockMvc.perform(post("/api/chat")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\": \"Olá\"}"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(chatService);
+    }
+    @Test
+    void chat_contaIdZero_deveRetornar400() throws Exception {
+        mockMvc.perform(post("/api/chat")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"contaId\": 0, \"message\": \"Olá\"}"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(chatService);
+    }
+    @Test
+    void chat_contaIdNegativo_deveRetornar400() throws Exception {
+        mockMvc.perform(post("/api/chat")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"contaId\": -1, \"message\": \"Olá\"}"))
+                .andExpect(status().isBadRequest());
         verifyNoInteractions(chatService);
     }
 }

@@ -48,7 +48,7 @@ class ConsultaTransacaoControllerTest {
     }
 
     private ConsultaTransacaoResponse transacao(Long id, StatusTransacao status, RiscoFraude risco, Double prob) {
-        return new ConsultaTransacaoResponse(id, TipoTransacao.TRANSFERENCIA, 5L, 6L,
+        return new ConsultaTransacaoResponse(id, TipoTransacao.TRANSFERENCIA, 5L, 6L,"99000005", "99000006",
                 new BigDecimal("50.25"), Modalidade.PIX, CategoriaTransacao.MERCADO,
                 LocalDateTime.of(2026, 12, 8, 18, 24), status, risco, prob);
     }
