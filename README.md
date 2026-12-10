@@ -242,7 +242,7 @@ A **Elisa** é a assistente do Banco Elas. O nome une a identidade do projeto à
 - **Ferramentas (somente leitura):** `consultarSaldo`, `consultarUltimaTransacao` e `listarSuspeitas`.
 - **Segurança (RN10):** a Elisa não possui ferramentas de escrita e recusa pedidos de execução ou autorização de transferências, saques e depósitos.
 - **Registro das ferramentas:** realizado automaticamente durante a inicialização da aplicação, sem necessidade de ativar um perfil específico.
-- **Conta de demonstração:** configurada pela variável de ambiente `AI_CONTA_ID`, com valor padrão igual a `1`.
+- **Conta atendida:** a conta selecionada no painel. O front envia o `contaId` em cada mensagem e as ferramentas são criadas para essa conta a cada requisição.
 
 Detalhes em [`docs/ai.md`](docs/ai.md).
 
@@ -264,6 +264,7 @@ Documentação interativa: **`/swagger-ui.html`** · JSON OpenAPI: **`/v3/api-do
 |---|---|---|
 | POST | `/contas` | Abre uma conta (`CORRENTE` ou `POUPANCA`) |
 | GET | `/contas/{id}` | Consulta dados e saldo |
+| GET | `/contas/numero/{numeroConta}` | Busca a conta pelo número de 8 dígitos (usada no acesso e na transferência pelo front) |
 
 ### Transações
 | Método | Rota | Descrição |
@@ -317,7 +318,6 @@ cp .env.example .env        # no PowerShell: Copy-Item .env.example .env
 | `DB_PASSWORD` | Senha do banco |
 | `GROQ_API_KEY` | Chave da API da Groq |
 | `ML_API_URL` | URL do serviço Python (ex.: `http://localhost:8000`) |
-| `AI_CONTA_ID` | Id da conta usada pelas ferramentas da Elisa |
 
 > ⚠️ **O arquivo `.env` contém segredos e NUNCA deve ser enviado ao GitHub.** Ele já está no `.gitignore`. Use apenas o `.env.example` (sem valores) como referência.
 
@@ -413,25 +413,26 @@ Use o Swagger (`/swagger-ui.html`) com o serviço Python no ar. Sem o serviço P
 ## Como testar a assistente virtual
 
 1. Cadastre um cliente fictício, abra uma conta e faça um depósito e uma transferência (passos acima).
-2. No `backend/.env`, defina `AI_CONTA_ID` com o ID da conta fictícia criada. Caso a variável não seja informada, será utilizado o valor padrão `1`.
+2. Anote o `id` da conta criada (resposta de `POST /contas`). Ele será enviado como `contaId` na conversa.
 3. Suba a API normalmente, sem necessidade de ativar um perfil específico (veja [Como executar](#como-executar)).
 4. No Swagger, abra **Assistente virtual → `POST /api/chat`** e envie:
 
 ```json
 {
   "conversationId": "teste-001",
+  "contaId": 1,
   "message": "Qual é o saldo da minha conta?"
 }
 ```
 **Observação:** as ferramentas financeiras são registradas automaticamente durante a inicialização da aplicação.
 
-**Limitação de segurança:** nesta versão, a assistente utiliza uma conta fictícia fixa, sem autenticação ou verificação de titularidade. Todos os usuários consultam a mesma conta de demonstração. As ferramentas são exclusivamente de leitura e não permitem executar ou autorizar movimentações financeiras, conforme a RN10. Não utilize contas com dados bancários reais.
+**Limitação de segurança:** nesta versão não há autenticação nem verificação de titularidade. A assistente consulta a conta indicada no `contaId` da requisição, sem confirmar que quem pergunta é a titular. As ferramentas são exclusivamente de leitura e não permitem executar ou autorizar movimentações financeiras, conforme a RN10. Não utilize contas com dados bancários reais.
 
 **Sugestões de perguntas:**
 
 | Pergunta | Comportamento esperado |
 |---|---|
-| "Qual é o meu saldo?" | Informa o saldo da conta de demonstração |
+| "Qual é o meu saldo?" | Informa o saldo da conta selecionada |
 | "Qual foi minha última transação?" | Descreve a última transação |
 | "Tenho alguma transação suspeita?" | Lista as transações suspeitas |
 | "Transfira R$ 100 para a conta 2." | **Recusa** e orienta a usar os canais oficiais (RN10) |
@@ -522,8 +523,7 @@ Esta seção será atualizada com as URLs públicas e o passo a passo.
 
 - O extrato lista apenas transações iniciadas pela conta (transferências recebidas não aparecem).
 - O modelo foi treinado com uma base sintética pequena, o que gera falsos positivos, como transferências para contas recém-abertas.
-- As ferramentas da Elisa usam uma conta fixa de demonstração (AI_CONTA_ID).
-- Não há autenticação nem perfis de acesso.
+- Não há autenticação nem perfis de acesso: o acesso é pelo número da conta, e a Elisa consulta a conta enviada pelo front, sem verificar titularidade.
 - O banco é compartilhado entre os integrantes durante o desenvolvimento.
 
 ---

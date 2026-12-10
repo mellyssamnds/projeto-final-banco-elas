@@ -547,4 +547,42 @@ public class ContaServiceTest {
         verify(contaRepository, never()).save(any(Conta.class));
     }
 
+    @Test
+    void buscarPorNumeroConta_existente_deveRetornarConta() {
+
+        // Arrange - Preparação do cenário
+        when(contaRepository.findByNumeroConta("12345678"))
+                .thenReturn(Optional.of(conta));
+
+        // Act - Execução do método
+        ContaResponse response =
+                contaService.buscarPorNumeroConta("12345678");
+
+        // Assert - Validação do resultado
+        assertEquals(1L, response.id());
+        assertEquals("12345678", response.numeroConta());
+        assertEquals(TipoConta.CORRENTE, response.tipo());
+
+        verify(contaRepository).findByNumeroConta("12345678");
+    }
+
+    @Test
+    void buscarPorNumeroConta_inexistente_deveLancarNaoEncontrado() {
+
+        when(contaRepository.findByNumeroConta("00000000"))
+                .thenReturn(Optional.empty());
+
+        NaoEncontradoException exception = assertThrows(
+                NaoEncontradoException.class,
+                () -> contaService.buscarPorNumeroConta("00000000")
+        );
+
+        assertEquals(
+                "Conta não encontrada.",
+                exception.getMessage()
+        );
+
+        verify(contaRepository).findByNumeroConta("00000000");
+    }
+
 }

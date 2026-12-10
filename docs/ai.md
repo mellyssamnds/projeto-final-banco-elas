@@ -8,8 +8,8 @@
 - Integração com os serviços de contas e transações, utilizando DTOs para minimização de dados.
 - Endpoint `POST /api/chat`, responsável pelo recebimento de mensagens e retorno das respostas.
 - Registro automático das ferramentas, sem dependência de perfis Spring.
-- Configuração da conta de demonstração por `AI_CONTA_ID`, com valor padrão igual a `1`.
-- Limitação: as ferramentas utilizam uma conta fictícia fixa, compartilhada entre os usuários da assistente, sem autenticação ou verificação de titularidade. Uso exclusivo para demonstração acadêmica.
+- Conta atendida: a selecionada no painel. O front envia o `contaId` em cada mensagem, e as ferramentas são criadas para essa conta a cada requisição.
+- Limitação: não há autenticação nem verificação de titularidade. A assistente consulta a conta indicada no `contaId` da requisição. Uso exclusivo para demonstração acadêmica.
 - **Explicabilidade e prevenção de alucinações:** a Elisa diferencia os critérios gerais da análise de fraude dos motivos específicos de uma classificação. A assistente pode explicar as informações recebidas pela API de detecção de fraudes, mas não atribui causas individuais às transações sem evidências fornecidas pelo sistema.
 
 ### Explicabilidade e prevenção de alucinações
