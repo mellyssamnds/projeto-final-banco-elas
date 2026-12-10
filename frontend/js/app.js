@@ -422,6 +422,10 @@ function abrirOperacao(tipo) {
             ? "Analisando risco..."
             : "Processando...";
 
+        const numeroDestino = tipo === "TRANSFERENCIA"
+            ? form.destino.value.trim()
+            : null;
+
         try {
             const transacao = await comBotaoCarregando(
                 botao,
@@ -433,7 +437,7 @@ function abrirOperacao(tipo) {
                 }
             );
 
-            mostrarResultado(transacao);
+            mostrarResultado(transacao, numeroDestino);
 
             await recarregarConta();
             await carregarMovimentacoes();
@@ -522,14 +526,21 @@ const RESULTADOS = {
     }
 };
 
-function mostrarResultado(t) {
+function mostrarResultado(t, numeroDestino = null) {
     const r = RESULTADOS[t.status] || RESULTADOS.PENDENTE;
     const titulo = r.titulo[t.tipo] || r.titulo.TRANSFERENCIA;
 
     const linhas = [];
     if (t.tipo === "TRANSFERENCIA") {
-        linhas.push(["Conta de destino", t.contaDestinoId]);
-        linhas.push(["Modalidade", t.modalidade === "PIX" ? "Pix" : t.modalidade]);
+        linhas.push([
+            "Número da conta de destino",
+            numeroDestino || "Não disponível"
+        ]);
+
+        linhas.push([
+            "Modalidade",
+            t.modalidade === "PIX" ? "Pix" : t.modalidade
+        ]);
     }
     if (t.categoria && t.categoria !== "NAO_IDENTIFICADA") {
         linhas.push(["Categoria", formatar.categorias[t.categoria] || t.categoria]);
