@@ -154,17 +154,41 @@ function descreverMovimentacao(t) {
     const minhaConta = estado.conta.id;
 
     if (t.tipo === "DEPOSITO") {
-        return { titulo: "Depósito recebido", entrada: true, simbolo: "+" };
+        return {
+            titulo: "Depósito recebido",
+            entrada: true,
+            simbolo: "+"
+        };
     }
+
     if (t.tipo === "SAQUE") {
-        return { titulo: "Saque", entrada: false, simbolo: "−" };
+        return {
+            titulo: "Saque",
+            entrada: false,
+            simbolo: "−"
+        };
     }
 
     const enviada = t.contaOrigemId === minhaConta;
-    const modalidade = t.modalidade && t.modalidade !== "NAO_SE_APLICA" ? ` · ${t.modalidade}` : "";
+
+    const modalidade =
+        t.modalidade && t.modalidade !== "NAO_SE_APLICA"
+            ? ` · ${t.modalidade}`
+            : "";
+
     return enviada
-        ? { titulo: `Transferência enviada${modalidade}`, subtitulo: `Para a conta ${t.contaDestinoId}`, entrada: false, simbolo: "↗" }
-        : { titulo: `Transferência recebida${modalidade}`, subtitulo: `Da conta ${t.contaOrigemId}`, entrada: true, simbolo: "↙" };
+        ? {
+            titulo: `Transferência enviada${modalidade}`,
+            subtitulo: `Para a conta ${t.contaDestinoNumero ?? "Não disponível"}`,
+            entrada: false,
+            simbolo: "↗"
+        }
+        : {
+            titulo: `Transferência recebida${modalidade}`,
+            subtitulo: `Da conta ${t.contaOrigemNumero ?? "Não disponível"}`,
+            entrada: true,
+            simbolo: "↙"
+        };
 }
 
 function itemMovimentacao(t) {
@@ -611,9 +635,21 @@ function detalheTransacao(t) {
 
     const linhas = [];
     if (t.tipo === "TRANSFERENCIA") {
-        linhas.push(["Conta de origem", t.contaOrigemId]);
-        linhas.push(["Conta de destino", t.contaDestinoId]);
-        linhas.push(["Modalidade", t.modalidade === "PIX" ? "Pix" : t.modalidade]);
+
+        linhas.push([
+            "Número da conta de origem",
+            t.contaOrigemNumero ?? "Não disponível"
+        ]);
+
+        linhas.push([
+            "Número da conta de destino",
+            t.contaDestinoNumero ?? "Não disponível"
+        ]);
+
+        linhas.push([
+            "Modalidade",
+            t.modalidade === "PIX" ? "Pix" : t.modalidade
+        ]);
     }
     if (t.categoria && t.categoria !== "NAO_IDENTIFICADA") {
         linhas.push(["Categoria", formatar.categorias[t.categoria] || t.categoria]);

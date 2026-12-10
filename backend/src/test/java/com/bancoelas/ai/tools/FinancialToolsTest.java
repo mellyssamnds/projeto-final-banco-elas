@@ -59,6 +59,7 @@ class FinancialToolsTest {
 
     private ConsultaTransacaoResponse transacao(long id, StatusTransacao status, RiscoFraude risco) {
         return new ConsultaTransacaoResponse(id, TipoTransacao.TRANSFERENCIA, CONTA_TESTE, 8L,
+                "99000001", "99000002",
                 new BigDecimal("50.25"), Modalidade.PIX, CategoriaTransacao.MERCADO,
                 LocalDateTime.of(2026, 12, 8, 18, 24), status, risco, 0.9);
     }

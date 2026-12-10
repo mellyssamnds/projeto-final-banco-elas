@@ -10,14 +10,14 @@ import com.bancoelas.model.Transacao;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-// Resposta das consultas de transação (extrato, detalhe e monitoramento).
-// Depósito: só tem destino. Saque: só tem origem. Transferência: tem os dois.
 public record ConsultaTransacaoResponse(
 
         Long id,
         TipoTransacao tipo,
         Long contaOrigemId,
         Long contaDestinoId,
+        String contaOrigemNumero,
+        String contaDestinoNumero,
         BigDecimal valor,
         Modalidade modalidade,
         CategoriaTransacao categoria,
@@ -30,19 +30,42 @@ public record ConsultaTransacaoResponse(
 
     public static ConsultaTransacaoResponse de(Transacao transacao) {
 
-        Long contaId = transacao.getConta() != null ? transacao.getConta().getId() : null;
+        Long contaId = transacao.getConta() != null
+                ? transacao.getConta().getId()
+                : null;
+
+        String numeroConta = transacao.getConta() != null
+                ? transacao.getConta().getNumeroConta()
+                : null;
 
         Long contaOrigemId = null;
         Long contaDestinoId = null;
 
+        String contaOrigemNumero = null;
+        String contaDestinoNumero = null;
+
         switch (transacao.getTipo()) {
-            case DEPOSITO -> contaDestinoId = contaId;
-            case SAQUE -> contaOrigemId = contaId;
+
+            case DEPOSITO -> {
+                contaDestinoId = contaId;
+                contaDestinoNumero = numeroConta;
+            }
+
+            case SAQUE -> {
+                contaOrigemId = contaId;
+                contaOrigemNumero = numeroConta;
+            }
+
             case TRANSFERENCIA -> {
                 contaOrigemId = contaId;
-                contaDestinoId = transacao.getContaDestino() != null
-                        ? transacao.getContaDestino().getId()
-                        : null;
+                contaOrigemNumero = numeroConta;
+
+                if (transacao.getContaDestino() != null) {
+                    contaDestinoId = transacao.getContaDestino().getId();
+
+                    contaDestinoNumero =
+                            transacao.getContaDestino().getNumeroConta();
+                }
             }
         }
 
@@ -51,6 +74,8 @@ public record ConsultaTransacaoResponse(
                 transacao.getTipo(),
                 contaOrigemId,
                 contaDestinoId,
+                contaOrigemNumero,
+                contaDestinoNumero,
                 transacao.getValor(),
                 transacao.getModalidade(),
                 transacao.getCategoria(),
