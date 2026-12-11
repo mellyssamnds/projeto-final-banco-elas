@@ -2,7 +2,7 @@
 FROM eclipse-temurin:25-jdk AS build
 WORKDIR /app
 COPY . .
-RUN chmod +x mvnw && ./mvnw -B clean package -DskipTests
+RUN mvn -B clean package -DskipTests
 
 # Etapa 2: roda só o .jar gerado
 FROM eclipse-temurin:25-jre
