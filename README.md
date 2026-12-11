@@ -13,7 +13,7 @@ Projeto Final · Equipe 4 · #ElasTech · SoulCode Academy · PagBank
 ![FastAPI](https://img.shields.io/badge/FastAPI-Python-009688)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-ML-F7931E)
 ![Groq](https://img.shields.io/badge/LLM-Groq-black)
-![Testes](https://img.shields.io/badge/testes-146%20passando-brightgreen)
+![Testes](https://img.shields.io/badge/testes-154%20passando-brightgreen)
 ![Cobertura](https://img.shields.io/badge/cobertura-97%25-brightgreen)
 
 </div>
@@ -23,26 +23,25 @@ Projeto Final · Equipe 4 · #ElasTech · SoulCode Academy · PagBank
 ## Sumário
 
 1. [Sobre o projeto](#sobre-o-projeto)
-2. [Demonstração](#demonstração)
-3. [Funcionalidades](#funcionalidades)
-4. [Arquitetura](#arquitetura)
-5. [Tecnologias](#tecnologias)
-6. [Estrutura do projeto](#estrutura-do-projeto)
-7. [Regras de negócio](#regras-de-negócio)
-8. [Detecção de fraudes (Machine Learning)](#detecção-de-fraudes-machine-learning)
-9. [Assistente virtual Elisa](#assistente-virtual-elisa)
-10. [Endpoints da API](#endpoints-da-api)
-11. [Como executar](#como-executar)
-12. [Como testar a API](#como-testar-a-api)
-13. [Como testar a assistente virtual](#como-testar-a-assistente-virtual)
-14. [Testes automatizados](#testes-automatizados)
-15. [Divisão das tarefas](#divisão-das-tarefas)
-16. [Front-end](#front-end)
-17. [Deploy](#deploy)
-18. [Limitações conhecidas](#limitações-conhecidas)
-19. [Implementações futuras](#implementações-futuras)
-20. [Documentação acadêmica (ABNT)](#documentação-acadêmica-abnt)
-21. [Equipe](#equipe)
+2. [Funcionalidades](#funcionalidades)
+3. [Arquitetura](#arquitetura)
+4. [Tecnologias](#tecnologias)
+5. [Estrutura do projeto](#estrutura-do-projeto)
+6. [Regras de negócio](#regras-de-negócio)
+7. [Detecção de fraudes (Machine Learning)](#detecção-de-fraudes-machine-learning)
+8. [Assistente virtual Elisa](#assistente-virtual-elisa)
+9. [Endpoints da API](#endpoints-da-api)
+10. [Como executar](#como-executar)
+11. [Como testar a API](#como-testar-a-api)
+12. [Como testar a assistente virtual](#como-testar-a-assistente-virtual)
+13. [Testes automatizados](#testes-automatizados)
+14. [Divisão das tarefas](#divisão-das-tarefas)
+15. [Front-end](#front-end)
+16. [Deploy](#deploy)
+17. [Limitações conhecidas](#limitações-conhecidas)
+18. [Implementações futuras](#implementações-futuras)
+19. [Documentação acadêmica (ABNT)](#documentação-acadêmica-abnt)
+20. [Equipe](#equipe)
 
 ---
 
@@ -62,29 +61,7 @@ O Spring Boot centraliza as regras de negócio e a comunicação entre os compon
 | Banco de dados + JPA | Armazenamento de clientes, contas e transações |
 | Machine Learning (Python) | Identificar transações com indícios de fraude |
 | LLM (Groq + Spring AI) | Interpretar perguntas e conversar com a cliente |
-| Front-end | Interface para uso do sistema |
-
----
-
-## Demonstração
-
-> 🎬 **Espaço reservado para vídeos e GIFs da aplicação funcionando.**
-> Adicione os arquivos na pasta `docs/media/` e referencie aqui.
-
-<!--
-Exemplos de como incluir mídia:
-
-![Fluxo de transferência](docs/media/transferencia.gif)
-![Swagger](docs/media/swagger.png)
-https://github.com/user-attachments/assets/ID-DO-VIDEO
--->
-
-| Cenário | Mídia |
-|---|---|
-| Cadastro de cliente e abertura de conta | _a adicionar_ |
-| Transferência aprovada / suspeita | _a adicionar_ |
-| Conversa com a assistente Elisa | _a adicionar_ |
-| Front-end em funcionamento | _a adicionar_ |
+| Front-end (HTML, CSS e JavaScript) | Interface para uso do sistema e chat com a Elisa |
 
 ---
 
@@ -98,6 +75,7 @@ https://github.com/user-attachments/assets/ID-DO-VIDEO
 - **Extrato**, **resumo por status**, **lista de transações suspeitas** e detalhe de transação.
 - **Resiliência:** se o serviço de fraude estiver fora do ar, a transação fica `PENDENTE`, sem movimentar o saldo.
 - **Assistente virtual** com memória de conversa e ferramentas de **somente leitura**.
+- **Interface web** com acesso por número da conta, operações com comprovante, extrato, monitoramento por status e chat com a Elisa.
 - Documentação interativa com **Swagger/OpenAPI**.
 
 ---
@@ -152,9 +130,9 @@ Controller  →  Service (regras de negócio)  →  Repository (JPA)  →  Postg
 **Banco de dados:** PostgreSQL hospedado no [Neon](https://neon.tech)
 **IA generativa:** Spring AI 2.1 · Groq (`openai/gpt-oss-120b`)
 **Machine Learning:** Python · FastAPI · scikit-learn (árvore de decisão) · pandas · joblib
-**Testes:** JUnit 5 · Mockito
-**Front-end:** _em desenvolvimento_
-**Deploy:** _a definir (Render)_
+**Testes:** JUnit 5 · Mockito · JaCoCo
+**Front-end:** HTML · CSS · JavaScript (sem framework)
+**Deploy:** Docker · [Render](https://render.com) (API, serviço de fraude e site estático) · Neon
 
 ---
 
@@ -171,7 +149,7 @@ projeto-final-banco-elas/
 │   │   ├── dto/                     # Objetos de entrada e saída
 │   │   ├── exception/               # Exceções e tratador global de erros
 │   │   ├── integration/             # Cliente HTTP da API de fraude
-│   │   ├── config/                  # Configuração do Swagger
+│   │   ├── config/                  # Configuração do Swagger e CORS
 │   │   └── ai/                      # Assistente virtual (Spring AI)
 │   │       ├── config/ · controller/ · dto/
 │   │       ├── prompt/              # System prompt da Elisa
@@ -186,7 +164,9 @@ projeto-final-banco-elas/
 │   ├── colunas.joblib               # Colunas esperadas pelo modelo
 │   ├── transacoes_equipe_09.csv     # Base de treino
 │   └── projeto_03_sistema_deteccao_fraude.ipynb
-├── frontend/                        # Interface (em desenvolvimento)
+├── frontend/                        # Interface web (HTML, CSS e JavaScript)
+│   ├── index.html
+│   ├── css/ · js/ · img/
 ├── docs/                            # Documentação e mídia
 └── README.md
 ```
@@ -449,20 +429,20 @@ cd backend
 ./mvnw clean test
 ```
 
-**146 testes** cobrem serviços, controllers, tratamento de erros, DTOs, integração com a API de fraude e a assistente virtual:
+**154 testes** em 15 classes cobrem serviços, controllers, tratamento de erros, DTOs, integração com a API de fraude e a assistente virtual:
 
 | Camada | Classes | Testes |
 |---|---|---|
-| Serviços | `ClienteServiceTest` (6), `ContaServiceTest` (13), `ConsultaTransacaoServiceTest` (13), `TransacaoServiceTest` (18) | 50 |
+| Serviços | `ClienteServiceTest` (6), `ContaServiceTest` (15), `ConsultaTransacaoServiceTest` (13), `TransacaoServiceTest` (18) | 52 |
 | Integração | `AnaliseFraudeClientTest` | 6 |
-| Controllers (HTTP) | `ClienteControllerTest` (14), `ContaControllerTest` (10), `TransacaoControllerTest` (15), `ConsultaTransacaoControllerTest` (11) | 50 |
+| Controllers (HTTP) | `ClienteControllerTest` (14), `ContaControllerTest` (12), `TransacaoControllerTest` (15), `ConsultaTransacaoControllerTest` (11) | 52 |
 | Erros e DTOs | `TratadorDeErrosTest` (4), `ConsultaTransacaoResponseTest` (7) | 11 |
-| Assistente virtual | `ChatControllerTest` (10), `ChatServiceTest` (6), `FinancialToolsTest` (12) | 28 |
+| Assistente virtual | `ChatControllerTest` (13), `ChatServiceTest` (7), `FinancialToolsTest` (12) | 32 |
 | Contexto da aplicação | `BackendApplicationTests` | 1 |
 
 ### Cobertura de testes
 
-Medida com o [JaCoCo](https://www.jacoco.org/) (versão 0.8.14):
+Medida com o [JaCoCo](https://www.jacoco.org/) (versão 0.8.14) em uma versão anterior do projeto (146 testes); rode o comando abaixo para atualizar os números:
 
 | Métrica | Cobertura |
 |---|---|
@@ -481,7 +461,7 @@ cd backend
 ```
 
 > `BackendApplicationTests` carrega o contexto completo e exige o `.env` preenchido. Para rodar sem ele:
-> `./mvnw clean test "-Dtest=!BackendApplicationTests"` (145 testes).
+> `./mvnw clean test "-Dtest=!BackendApplicationTests"` (153 testes).
 
 ---
 
@@ -502,20 +482,47 @@ O trabalho foi dividido em seis frentes (P1 a P6), uma para cada integrante.
 
 ## Front-end
 
-🚧 **Em desenvolvimento** na pasta `frontend/`. Esta seção será atualizada com a tecnologia utilizada, as telas e as instruções de execução.
+Interface web em **HTML, CSS e JavaScript puro** (sem framework), na pasta `frontend/`, que consome a API por HTTP.
+
+**O que a cliente pode fazer:**
+
+- Entrar informando o **número da conta (8 dígitos)** ou abrir uma conta nova.
+- Ver saldo e limite, com opção de ocultar o saldo.
+- Fazer **depósito, saque e transferência**, com comprovante que mostra o status da operação (aprovada, em análise ou suspeita).
+- Consultar o **extrato** e as últimas movimentações.
+- Acompanhar o **monitoramento** por status (aprovadas, em análise e suspeitas) e abrir o detalhe de cada transação.
+- Conversar com a **Elisa** pelo painel de chat.
+
+> O acesso por número da conta serve para a demonstração e não é autenticação (veja [Limitações conhecidas](#limitações-conhecidas)).
+
+**Como executar localmente** (com a API Java rodando em `http://localhost:8080`):
+
+```bash
+cd frontend
+python -m http.server 5500
+# abra http://localhost:5500
+```
+
+A URL da API é escolhida em `frontend/js/api.js`: `http://localhost:8080` em ambiente local e `https://banco-elas-api.onrender.com` quando o site é aberto em outro endereço.
 
 ---
 
 ## Deploy
 
-🚧 **A definir.** O plano é publicar no [Render](https://render.com):
+A aplicação está publicada no [Render](https://render.com), em três serviços independentes, com o banco no Neon:
 
-- **API Java:** serviço web (Docker)
-- **Serviço de fraude (Python):** serviço web separado
-- **Banco de dados:** PostgreSQL no Neon
-- **Front-end:** site estático
+| Componente | Tipo no Render | Endereço |
+|---|---|---|
+| Front-end | Site estático | https://banco-elas-frontend.onrender.com |
+| API Java | Serviço web (Docker) | https://banco-elas-api.onrender.com |
+| Serviço de fraude (Python) | Serviço web | https://projeto-final-banco-elas.onrender.com |
+| Banco de dados | PostgreSQL (Neon) | _acesso restrito à equipe_ |
 
-Esta seção será atualizada com as URLs públicas e o passo a passo.
+**Variáveis de ambiente da API:** `DB_URL`, `DB_USER`, `DB_PASSWORD`, `GROQ_API_KEY` e `ML_API_URL` (com o endereço do serviço de fraude). Elas ficam apenas no painel do Render e no `.env` local, que não é versionado.
+
+**Verificação rápida:** `GET /health` no serviço de fraude deve responder `ok`, e `/swagger-ui.html` abre a documentação da API.
+
+> ⏳ **Plano gratuito:** os serviços hibernam após um período sem uso e a primeira requisição pode levar cerca de 2 minutos (a API Java leva em torno de 2 minutos para iniciar). Se o serviço de fraude estiver dormindo, uma transferência pode ficar `PENDENTE` (RN09); basta repetir a operação depois que ele acordar.
 
 ---
 
@@ -525,27 +532,21 @@ Esta seção será atualizada com as URLs públicas e o passo a passo.
 - O modelo foi treinado com uma base sintética pequena, o que gera falsos positivos, como transferências para contas recém-abertas.
 - Não há autenticação nem perfis de acesso: o acesso é pelo número da conta, e a Elisa consulta a conta enviada pelo front, sem verificar titularidade.
 - O banco é compartilhado entre os integrantes durante o desenvolvimento.
+- No plano gratuito do Render, os serviços hibernam e a primeira requisição é lenta.
+- O plano gratuito do Groq tem limite diário de consumo; ao atingi-lo, a Elisa fica indisponível até a renovação da cota.
 
 ---
 
 ## Implementações futuras
 
-- Autenticação com **JWT** e perfis de acesso (cliente e administrador).
+- Autenticação com **JWT** e perfis de acesso (cliente e administrador), já implementada em uma _pull request_ aberta e adiada por decisão da equipe.
 - Vincular as ferramentas da Elisa à cliente autenticada.
 - Identificadores em UUID em vez de numéricos.
 - Incluir transferências recebidas no extrato.
 - Retreinar o modelo com mais dados reais e avaliar outros algoritmos.
-- Front-end completo com chat integrado.
-- Deploy contínuo e **CI/CD** com GitHub Actions.
+- Renovação visual do front-end (modo escuro e acessibilidade), em _pull request_ aberta.
+- Integração e entrega contínuas (**CI/CD**) com GitHub Actions.
 - Monitoramento e métricas da API.
-
----
-
-## Documentação acadêmica (ABNT)
-
-O projeto conta com documentação técnica completa, redigida conforme as **normas da ABNT**, com diagramas (arquitetura, modelo entidade-relacionamento e fluxo de transferência), descrição das regras de negócio, resultados dos testes, limitações, trabalhos futuros e referências.
-
-📄 _O documento será adicionado ao repositório (pasta `docs/`) e linkado aqui._
 
 ---
 
@@ -553,14 +554,14 @@ O projeto conta com documentação técnica completa, redigida conforme as **nor
 
 **Equipe 4 · #ElasTech · SoulCode Academy · PagBank**
 
-| Frente | Integrante |
-|---|---|
-| P1 | _Natasha Mendonça_ |
-| P2 | _Janaina Oliveira_ |
-| P3 | _Rosaline Souza_ |
-| P4 | _Beatriz Vasconcelos_ |
-| P5 | _Juliana Ribeiro_ |
-| P6 | _Mellyssa Mendes_ |
+| Frente | Integrante                                              |
+|---|---------------------------------------------------------|
+| P1 | [Natasha Mendonça](https://github.com/natasha-mendonca) |
+| P2 | [Janaina Oliveira](https://github.com/Janaina01)                                    |
+| P3 | [Rosaline Souza](https://github.com/RosalineHSouza)                                      |
+| P4 | [Beatriz Vasconcelos](https://github.com/beatrizvascconcelos-cell)                                 |
+| P5 | [Juliana Ribeiro](https://github.com/jubsribs)                                     |
+| P6 | [Mellyssa Mendes](https://github.com/mellyssamnds)                                     |
 
 ---
 
